@@ -1,0 +1,12 @@
+fastapi==0.112.0
+uvicorn[standard]==0.30.0
+SQLAlchemy==2.0.32
+aiosqlite==0.20.0
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
+pydantic==2.8.2
+pydantic-settings==2.3.4
+# greenlet 3.0.3 尚未兼容 Python 3.13，建议使用 Python 3.11/3.12 运行本项目
+greenlet==3.0.3; python_version < '3.13'
+aiomysql==0.2.0
+email-validator==2.2.0
