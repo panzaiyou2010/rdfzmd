@@ -357,130 +357,96 @@ GET `/servers/{id}/stats` -> `{ "serverId":"s1", "totalPlayers":500, "peakPlayer
 2. 可后续接入全文搜索（ES）而不改外部接口。  
 3. 建议对写操作加入速率限制。  
 
+### A. 后端实现栈（Python FastAPI 附录）
+
+| 模块 | 选型 | 说明 |
+|------|------|------|
+| Web 框架 | FastAPI | 自动生成 OpenAPI 文档 `/docs` `/redoc` |
+| 运行 | uvicorn | `uvicorn app.main:app --reload` 开发启动 |
+| ORM | SQLAlchemy 2.0 Async | `async_sessionmaker` + typed models |
+| 迁移 | Alembic | `alembic revision --autogenerate` 同步迁移 |
+| 模型校验 | Pydantic v2 | Request/Response Schema、字段别名 camelCase 输出 |
+| 认证 | python-jose[cryptography] | JWT 编码解码，HS256 (或 RS256) |
+| 密码哈希 | passlib[bcrypt] | `bcrypt.using(rounds=12)` 可配置 |
+| 依赖注入 | FastAPI Depends | 提供 DB 会话与当前用户 |
+| 日志 | structlog | JSON 日志 + traceId 注入 |
+| 限流(可选) | 自定义/slowapi | 基于 Redis 计数 |
+| 任务调度 | APScheduler / Celery | 服务器信息抓取与统计异步化 |
+| 缓存(可选) | Redis | 计数暂存、会话黑名单、热点列表缓存 |
+
+#### A.1 错误处理标准化
+
+自定义异常：`AppError(code: str, http_status: int, details: dict|None)`，全局异常处理器捕获并返回：
+
+```json
+{ "code": "RESOURCE_NOT_FOUND", "message": "资源不存在", "details": {}, "traceId": "uuid" }
+```
+
+所有未捕获异常 -> 记录日志（含 stack）-> 返回 `INTERNAL_ERROR`。
+
+#### A.2 认证流程
+
+1. 登录校验密码后生成 `access_token`（2h）与可选 `refresh_token`（7d）。  
+2. `Authorization: Bearer <access_token>` 解析 -> 拉取用户 -> 注入依赖。  
+3. 刷新：校验 `refresh_tokens` 表记录是否未过期且未吊销。  
+
+#### A.3 Pydantic 模型别名策略
+
+数据库字段 snake_case；输出 schema 通过 `Config` 设置 `populate_by_name=True`，字段 alias camelCase（例：`class_name` -> `className`）。
+
+#### A.4 性能注意
+
+- 使用 `selectinload/joinedload` 预防 N+1。  
+- 统计类接口（likeCount / commentCount）可读缓存。  
+- 批量写入点赞/浏览量采用异步聚合再刷盘。  
+
+#### A.5 迁移原则
+
+1. 修改模型前先更新文档（本文件 + `数据库结构.md`）。  
+2. 生成迁移后审查：避免破坏性操作未加锁或未分批。  
+3. 生产执行顺序：备份 -> 迁移 -> 验证 -> 发布。  
+
+#### A.6 目录结构建议（示例）
+
+```text
+app/
+  core/ (config, security, logging)
+  models/ (SQLAlchemy models)
+  schemas/ (Pydantic schemas)
+  repositories/ (DB 访问层)
+  services/ (业务逻辑)
+  api/
+    deps.py
+    routes/
+      auth.py
+      users.py
+      posts.py
+      images.py
+      events.py
+      forum.py
+      servers.py
+      search.py
+  tasks/ (调度脚本)
+  migrations/ (Alembic)
+  main.py (FastAPI app factory)
+```
+
+#### A.7 安全补充
+
+- CSRF：纯 API + Token 鉴权，可忽略；若未来支持浏览器 Cookie 模式需补。  
+- CORS：限制允许域，预检缓存。  
+- 速率限制：`/auth/login` 等敏感接口增强。  
+- 密码策略：长度 >= 6，可选加入复杂度校验。  
+
+#### A.8 未来扩展触发点
+
+- 接入 WebSocket：独立 `ws` 路由处理实时在线人数或活动倒计时。  
+- 审计扩展：增加操作前后 diff 入 audit_logs.detail。  
+- Search 升级：写入事件推送到消息队列再消费写 ES。  
+
 本文档与《需求规格说明书》一致，冲突时协商后同步更新。
 
-### 1.2 用户登录
-- **URL**: `/api/auth/login`
-- **方法**: `POST`
-- **描述**: 用户登录
-- **请求参数**:
-  ```json
-  {
-    "email": "string",
-    "password": "string"
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "token": "string",
-    "user": {
-      "id": "string",
-      "username": "string",
-      "email": "string",
-      "nickname": "string",
-      "role": "string",
-      "isAdmin": false,
-      "isVerified": false,
-      "avatar": "string",
-      "grade": "string",
-      "className": "string",
-      "minecraftId": "string"
-    }
-  }
-  ```
-
-### 1.3 获取当前用户信息
-- **URL**: `/api/auth/me`
-- **方法**: `GET`
-- **描述**: 获取当前登录用户的信息
-- **请求头**: 
-  ```json
-  { "Authorization": "Bearer <token>" }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "username": "string",
-    "email": "string",
-    "nickname": "string",
-    "role": "string",
-    "isAdmin": false,
-    "isVerified": false,
-    "avatar": "string",
-    "grade": "string",
-    "className": "string",
-    "minecraftId": "string",
-    "joinDate": "date",
-    "lastLogin": "date"
-  }
-  ```
-      "class": "string",
-      "minecraftId": "string"
-    }
-  }
-  ```
-
-### 1.2 用户登录
-- **URL**: `/api/auth/login`
-- **方法**: `POST`
-- **描述**: 用户登录
-- **请求参数**:
-  ```json
-  {
-    "email": "string",        // 邮箱地址
-    "password": "string"      // 密码
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "token": "string",        // JWT令牌
-    "user": {
-      "id": "string",
-      "username": "string",
-      "email": "string",
-      "nickname": "string",
-      "role": "string",
-      "isAdmin": "boolean",
-      "isVerified": "boolean",
-      "avatar": "string",
-      "grade": "string",
-      "class": "string",
-      "minecraftId": "string"
-    }
-  }
-  ```
-
-### 1.3 获取当前用户信息
-- **URL**: `/api/auth/me`
-- **方法**: `GET`
-- **描述**: 获取当前登录用户的信息
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "username": "string",
-    "email": "string",
-    "nickname": "string",
-    "role": "string",
-    "isAdmin": "boolean",
-    "isVerified": "boolean",
-    "avatar": "string",
-    "grade": "string",
-    "class": "string",
-    "minecraftId": "string",
-    "joinDate": "date",
-    "lastLogin": "date"
-  }
-  ```
+<!-- 已移除重复与旧格式的认证接口段落，统一使用前文“2. 认证接口”章节定义 -->
 
 ## 2. 用户接口
 
