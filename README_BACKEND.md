@@ -27,7 +27,7 @@ uvicorn app.main:app --reload
 或使用一键脚本（自动创建虚拟环境 + 安装依赖 + 读取 .env）:
 ```bash
 chmod +x scripts/start.sh
-./scripts/start.sh
+./start.sh
 ```
 
 ### 5. 环境变量 (.env 可选)

@@ -1,5 +1,8 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse
 from .core.config import get_settings
 from .api.routes import auth, users
 from .api import deps
@@ -9,6 +12,12 @@ import asyncio
 settings = get_settings()
 
 app = FastAPI(title=settings.app_name)
+
+# 挂载静态文件
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+# 模板配置
+templates = Jinja2Templates(directory="templates")
 
 # CORS
 if settings.backend_cors_origins:
@@ -34,6 +43,11 @@ async def add_process_time_header(request: Request, call_next):
 # Routers
 app.include_router(auth.router)
 app.include_router(users.router)
+
+@app.get("/", response_class=HTMLResponse)
+async def read_root(request: Request):
+    """首页路由，返回前端页面"""
+    return templates.TemplateResponse("index.html", {"request": request})
 
 @app.get("/health")
 async def health():
