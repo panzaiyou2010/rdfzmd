@@ -57,9 +57,9 @@ class PasswordChange(CamelModel):
     new_password: str = Field(..., alias="newPassword")
 
 class Token(CamelModel):
-    access_token: str = Field(..., alias="accessToken")
+    access_token: Optional[str] = Field(None, alias="accessToken")
     token_type: str = Field("bearer", alias="tokenType")
-    refresh_token: str | None = Field(None, alias="refreshToken")
+    refresh_token: Optional[str] = Field(None, alias="refreshToken")
 
 class TokenUser(Token):
     user: UserBase

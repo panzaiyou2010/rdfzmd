@@ -332,7 +332,7 @@
             document.getElementById('message-container').innerHTML = '';
         }
 
-        async function makeRequest(url, options = {}, retry=false) {
+    async function makeRequest(url, options = {}, retry=false) {
             const doFetch = async () => {
                 const resp = await fetch(API_BASE + url, {
                     headers: {
@@ -344,10 +344,17 @@
                 let data = null;
                 try { data = await resp.json(); } catch(e) { /* ignore */ }
                 if (!resp.ok) {
-                    const detail = (data && (data.detail||data.message)) || '请求失败';
+                    const detail = (data && (data.message||data.detail)) || '请求失败';
                     throw new Error(detail);
                 }
-                return data;
+                // 统一包装：成功时 data 结构 {code,message,data}
+                if (data && typeof data === 'object' && 'code' in data) {
+                    if (data.code !== 0) {
+                        throw new Error(data.message || '业务错误');
+                    }
+                    return data.data;
+                }
+                return data; // 兜底（例如 /auth/token 不包装）
             };
             try {
                 return await doFetch();
@@ -392,7 +399,8 @@
                                     grade: grade || null,
                                     className: className || null
                                 };
-                                const data = await makeRequest('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+                                const wrapped = await makeRequest('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+                                const data = wrapped; // wrapped 已是内部 data 部分
                                 showMessage('注册成功！', 'success');
                                 localStorage.setItem('access_token', data.accessToken);
                                 currentToken = data.accessToken;
@@ -473,9 +481,10 @@
                         if (username) url += `&username=${encodeURIComponent(username)}`;
                         if (email) url += `&email=${encodeURIComponent(email)}`;
                         try {
-                            const data = await makeRequest(url, { headers: { 'Authorization': `Bearer ${currentToken}` } });
-                            renderUserList(data.data);
-                            renderUserPagination(data.pagination, username, email);
+                            const wrapped = await makeRequest(url, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+                            // wrapped: { items:[], pagination:{...} }
+                            renderUserList(wrapped.items);
+                            renderUserPagination(wrapped.pagination, username, email);
                         } catch (e) {
                             showMessage('用户列表加载失败: ' + e.message, 'error');
                         }

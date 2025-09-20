@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from typing import Optional, Sequence
 from ..models.user import User
 
@@ -14,7 +15,12 @@ class UserRepository:
 
     async def create(self, db: AsyncSession, user: User) -> User:
         db.add(user)
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            # 让上层 service 决定如何转成 HTTPException
+            raise
         await db.refresh(user)
         return user
 

@@ -1,6 +1,6 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-TOKEN_URL = "/auth/token"
+TOKEN_URL = "/rdfz-md-server/auth/token"
 from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.database import get_db
 from ..core.security import decode_token

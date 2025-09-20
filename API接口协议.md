@@ -31,20 +31,73 @@ Authorization: Bearer <JWT_TOKEN>
 
 时间：ISO8601 UTC。请求 JSON；文件上传 multipart/form-data。
 
-### 1.3 分页
+### 1.3 统一响应与分页
 
-Query: `page` `limit` `sort` `sortOrder`。统一响应：
+所有成功响应外层统一包装：
 
 ```json
-{ "data": [], "pagination": { "page": 1, "limit": 10, "total": 0, "totalPages": 0 } }
+{
+  "code": 0,
+  "message": "OK",
+  "data": { }
+}
 ```
+
+语义：
+
+- code = 0 表示成功；非 0 表示业务错误（保留 `code` 为整型，向后兼容可扩展枚举或错误码字典）。
+- 某些“幂等/可重复”操作（如重复注册）在保持 HTTP 200 的同时使用非 0 业务码表达结果（示例：`code=1` 表示用户已存在且未新建）。
+- message = 描述信息（成功通常为 OK，可根据操作返回“创建成功”“更新成功”）。
+- data = 具体业务数据；没有数据时为 `null` 或省略字段（当前实现返回 `null`）。
+
+分页数据置于 data 中：
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "items": [],
+    "pagination": { "page": 1, "limit": 10, "total": 0, "totalPages": 0 }
+  }
+}
+```
+
+Query 通用参数：`page` `limit` `sort` `sortOrder`。
 
 ### 1.4 错误
 
+错误响应（已实现统一异常处理与 traceId 注入）：
+
 ```json
-{ "code": "VALIDATION_FAILED", "message": "字段验证失败", "details": {"email":"邮箱格式不合法"}, "traceId": "uuid" }
+{
+  "code": 10001,
+  "message": "Validation Failed",
+  "data": {
+    "errors": { "email": "邮箱格式不合法" },
+    "traceId": "5e9d0c84-0c6c-4f3f-9e8d-9f7b6f0a1b2c" 
+  }
+}
 ```
-常见：AUTH_INVALID_CREDENTIALS / AUTH_TOKEN_EXPIRED / PERMISSION_DENIED / RESOURCE_NOT_FOUND / VALIDATION_FAILED / CONFLICT / RATE_LIMITED / INTERNAL_ERROR。
+
+建议错误码（示例占位，后续补充表格）：
+
+| 代码 | 说明 |
+|------|------|
+| 10000 | 通用未知错误 |
+| 10001 | 参数/验证失败 |
+| 10002 | 未认证或 Token 无效 |
+| 10003 | 权限不足 |
+| 10004 | 资源不存在 |
+| 10005 | 资源冲突（唯一约束） |
+| 10006 | 速率限制 |
+
+TraceId 说明：
+
+- 每个请求生成唯一 `traceId`，出现在响应头 `X-Trace-Id` 与错误响应的 `data.traceId` 中。
+- 便于前后端/日志系统快速关联问题。可在日志聚合平台按 traceId 搜索完整调用链。
+
+仍保留原语义分类（AUTH_INVALID_CREDENTIALS 等）可映射到 code 数值。
 
 ### 1.5 字段统一
 
@@ -72,19 +125,66 @@ POST `/auth/register`
 }
 ```
 
-响应：
+响应（首次注册成功）：
 
 ```json
-{ "token": "jwt", "user": { "id": "u1", "username": "alice", "minecraftId": "mcAlice" } }
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "accessToken": "jwt-access",
+    "refreshToken": "jwt-refresh",
+    "tokenType": "bearer",
+    "user": { "id": "u1", "username": "alice", "minecraftId": "mcAlice" }
+  }
+}
 ```
+
+重复注册（邮箱或用户名已存在）示例：
+
+```json
+{
+  "code": 1,
+  "message": "User already exists",
+  "data": {
+    "accessToken": null,
+    "refreshToken": null,
+    "tokenType": "bearer",
+    "user": { "id": "u1", "username": "alice", "email": "alice@example.com" }
+  }
+}
+```
+
+说明：
+
+- 此场景保持 HTTP 200，方便前端以统一链路处理（避免将“已存在”当作系统错误）。
+- 前端可根据 `code === 0` 判断是否需要写入新的 token；`code !== 0` 时忽略 `null` token 字段，仅提示 `message`。
+- 若未来需要区分更多幂等语义，可扩展 2、3 等小整数作为“软失败”类别，仍保留 >=10000 的正式错误码段。
 
 ### 2.2 用户登录
 
-POST `/auth/login` 请求：`{ "email": "string", "password": "string" }`  响应同上。
+POST `/auth/login` 请求：`{ "email": "string", "password": "string" }`
+
+响应同注册：
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "accessToken": "...", "refreshToken": "...", "tokenType": "bearer", "user": { "id": "u1", "username": "alice" } }
+}
+```
 
 ### 2.3 当前用户
 
-GET `/auth/me` -> 返回完整用户信息（含 joinDate,lastLogin）。
+GET `/auth/me`
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "id": "u1", "username": "alice", "email": "a@example.com", "role": "member" }
+}
+```
 
 ---
 
@@ -96,8 +196,12 @@ GET `/users`
 
 ```json
 {
-  "data": [ { "id": "u1", "username": "alice", "email": "a@example.com", "role": "member", "grade": "高一", "className": "1班", "minecraftId": "mcAlice", "isVerified": false, "createdAt": "2025-09-14T08:15:30Z" } ],
-  "pagination": { "page": 1, "limit": 10, "total": 25, "totalPages": 3 }
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "items": [ { "id": "u1", "username": "alice", "email": "a@example.com", "role": "member", "grade": "高一", "className": "1班", "minecraftId": "mcAlice", "isVerified": false, "createdAt": "2025-09-14T08:15:30Z" } ],
+    "pagination": { "page": 1, "limit": 10, "total": 25, "totalPages": 3 }
+  }
 }
 ```
 
@@ -355,55 +459,65 @@ GET `/servers/{id}/stats` -> `{ "serverId":"s1", "totalPlayers":500, "peakPlayer
 ## 附录
 1. 列表接口可新增筛选 Query；保持向后兼容。  
 2. 可后续接入全文搜索（ES）而不改外部接口。  
-3. 建议对写操作加入速率限制。  
+### 5.4 创建活动
 
-### A. 后端实现栈（Python FastAPI 附录）
-
-| 模块 | 选型 | 说明 |
-|------|------|------|
-| Web 框架 | FastAPI | 自动生成 OpenAPI 文档 `/docs` `/redoc` |
-| 运行 | uvicorn | `uvicorn app.main:app --reload` 开发启动 |
-| ORM | SQLAlchemy 2.0 Async | `async_sessionmaker` + typed models |
-| 迁移 | Alembic | `alembic revision --autogenerate` 同步迁移 |
-| 模型校验 | Pydantic v2 | Request/Response Schema、字段别名 camelCase 输出 |
-| 认证 | python-jose[cryptography] | JWT 编码解码，HS256 (或 RS256) |
-| 密码哈希 | passlib[bcrypt] | `bcrypt.using(rounds=12)` 可配置 |
-| 依赖注入 | FastAPI Depends | 提供 DB 会话与当前用户 |
-| 日志 | structlog | JSON 日志 + traceId 注入 |
-| 限流(可选) | 自定义/slowapi | 基于 Redis 计数 |
-| 任务调度 | APScheduler / Celery | 服务器信息抓取与统计异步化 |
-| 缓存(可选) | Redis | 计数暂存、会话黑名单、热点列表缓存 |
-
-#### A.1 错误处理标准化
-
-自定义异常：`AppError(code: str, http_status: int, details: dict|None)`，全局异常处理器捕获并返回：
+- **URL**: `/api/events`
+- **方法**: `POST`
+- **描述**: 创建新活动（需登录）
+- **请求头**:
 
 ```json
-{ "code": "RESOURCE_NOT_FOUND", "message": "资源不存在", "details": {}, "traceId": "uuid" }
+{
+  "Authorization": "Bearer [token]"
+}
 ```
 
-所有未捕获异常 -> 记录日志（含 stack）-> 返回 `INTERNAL_ERROR`。
+- **请求参数**:
 
-#### A.2 认证流程
+```json
+{
+  "title": "string",
+  "description": "string",
+  "startDate": "2025-10-01T00:00:00Z",
+  "endDate": "2025-10-02T00:00:00Z",
+  "location": "string",
+  "maxParticipants": 100,
+  "category": "cat1",
+  "featuredImage": "https://...",
+  "rules": "string",
+  "prizes": "string"
+}
+```
 
-1. 登录校验密码后生成 `access_token`（2h）与可选 `refresh_token`（7d）。  
-2. `Authorization: Bearer <access_token>` 解析 -> 拉取用户 -> 注入依赖。  
-3. 刷新：校验 `refresh_tokens` 表记录是否未过期且未吊销。  
+- **响应**:
 
-#### A.3 Pydantic 模型别名策略
-
-数据库字段 snake_case；输出 schema 通过 `Config` 设置 `populate_by_name=True`，字段 alias camelCase（例：`class_name` -> `className`）。
-
-#### A.4 性能注意
-
-- 使用 `selectinload/joinedload` 预防 N+1。  
-- 统计类接口（likeCount / commentCount）可读缓存。  
-- 批量写入点赞/浏览量采用异步聚合再刷盘。  
-
-#### A.5 迁移原则
-
-1. 修改模型前先更新文档（本文件 + `数据库结构.md`）。  
-2. 生成迁移后审查：避免破坏性操作未加锁或未分批。  
+```json
+{
+  "code": 0,
+  "message": "Created",
+  "data": {
+    "id": "evt1",
+    "title": "string",
+    "description": "string",
+    "organizer": { "id": "u1", "username": "alice" },
+    "startDate": "2025-10-01T00:00:00Z",
+    "endDate": "2025-10-02T00:00:00Z",
+    "location": "string",
+    "maxParticipants": 100,
+    "category": "cat1",
+    "featuredImage": "https://...",
+    "status": "open",
+    "rules": "string",
+    "prizes": "string",
+    "participants": [],
+    "isApproved": false,
+    "isFeatured": false,
+    "views": 0,
+    "createdAt": "2025-09-14T08:20:00Z",
+    "updatedAt": "2025-09-14T08:20:00Z"
+  }
+}
+```
 3. 生产执行顺序：备份 -> 迁移 -> 验证 -> 发布。  
 
 #### A.6 目录结构建议（示例）
@@ -413,280 +527,279 @@ app/
   core/ (config, security, logging)
   models/ (SQLAlchemy models)
   schemas/ (Pydantic schemas)
-  repositories/ (DB 访问层)
-  services/ (业务逻辑)
-  api/
-    deps.py
-    routes/
-      auth.py
-      users.py
-      posts.py
-      images.py
-      events.py
-      forum.py
-      servers.py
-      search.py
-  tasks/ (调度脚本)
-  migrations/ (Alembic)
-  main.py (FastAPI app factory)
-```
+  ### 5.5 更新活动
 
-#### A.7 安全补充
+  - **URL**: `/api/events/:id`
+  - **方法**: `PUT`
+  - **描述**: 更新活动信息（仅组织者或管理员）
+  - **请求头**:
 
-- CSRF：纯 API + Token 鉴权，可忽略；若未来支持浏览器 Cookie 模式需补。  
-- CORS：限制允许域，预检缓存。  
-- 速率限制：`/auth/login` 等敏感接口增强。  
-- 密码策略：长度 >= 6，可选加入复杂度校验。  
-
-#### A.8 未来扩展触发点
-
-- 接入 WebSocket：独立 `ws` 路由处理实时在线人数或活动倒计时。  
-- 审计扩展：增加操作前后 diff 入 audit_logs.detail。  
-- Search 升级：写入事件推送到消息队列再消费写 ES。  
-
-本文档与《需求规格说明书》一致，冲突时协商后同步更新。
-
-<!-- 已移除重复与旧格式的认证接口段落，统一使用前文“2. 认证接口”章节定义 -->
-
-## 2. 用户接口
-
-### 2.1 获取所有用户（管理员）
-- **URL**: `/api/users`
-- **方法**: `GET`
-- **描述**: 获取所有用户列表（仅管理员可用）
-- **请求参数**:
-  - `page`: 页码（默认1）
-  - `limit`: 每页数量（默认10）
-- **请求头**: 
   ```json
   {
     "Authorization": "Bearer [token]"
   }
   ```
+
+  - **请求参数**:
+
   ```json
   {
-    "users": [
-      {
-    "className": "string",    // 班级
-      "className": "string",
-      "className": "string",
-    "className": "string",
-        "className": "string",
-    "className": "string",
-    "minecraftId": "string",      // Minecraft ID（可选）
-    "minecraftId": "string",      // Minecraft ID（可选）
-    "className": "string",
-    "className": "string",
-    "minecraftId": "string"       // Minecraft ID（可选）
-    "className": "string",
-      "className": "string"
-      "className": "string",
-      "className": "string"
-      "className": "string"
-    "currentPage": "number",
-    "totalUsers": "number"
+    "title": "string",
+    "description": "string",
+    "startDate": "2025-10-03T00:00:00Z",
+    "endDate": "2025-10-04T00:00:00Z",
+    "location": "新地点",
+    "maxParticipants": 120,
+    "category": "cat1",
+    "featuredImage": "https://.../new.png",
+    "rules": "string",
+    "prizes": "string"
   }
   ```
 
+  - **响应**:
+
+  ```json
+  {
+    "code": 0,
+    "message": "OK",
+    "data": {
+      "id": "evt1",
+      "title": "string",
+      "description": "string",
+      "organizer": { "id": "u1", "username": "alice" },
+      "startDate": "2025-10-03T00:00:00Z",
+      "endDate": "2025-10-04T00:00:00Z",
+      "location": "新地点",
+      "maxParticipants": 120,
+      "category": "cat1",
+      "featuredImage": "https://.../new.png",
+      "status": "open",
+      "rules": "string",
+      "prizes": "string",
+      "participants": [ { "id": "u2", "username": "bob" } ],
+      "isApproved": true,
+      "isFeatured": false,
+      "views": 55,
+      "createdAt": "2025-09-14T08:20:00Z",
+      "updatedAt": "2025-09-14T09:30:00Z"
+    }
+  }
+  ```
+  "data": {
+    "items": [
+      { "id": "u1", "username": "alice", "email": "a@example.com", "role": "member" }
+    ],
+    "pagination": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+  }
+}
+```
+
 ### 2.2 获取单个用户信息
+
 - **URL**: `/api/users/:id`
 - **方法**: `GET`
 - **描述**: 获取指定用户的信息
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "username": "string",
-    "email": "string",
-    "nickname": "string",
-    "role": "string",
-    "isAdmin": "boolean",
-    "isVerified": "boolean",
-    "avatar": "string",
-    "grade": "string",
-    "class": "string",
-    "minecraftId": "string",
-    "joinDate": "date"
-  }
-  ```
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+**响应示例**：
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "id": "u1", "username": "alice", "email": "a@example.com", "role": "member" }
+}
+```
 
 ### 2.3 更新用户信息
+
 - **URL**: `/api/users/:id`
 - **方法**: `PUT`
 - **描述**: 更新指定用户的信息（仅管理员或用户本人可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "username": "string",         // 用户名（可选）
-    "grade": "string",            // 年级（可选）
-    "bio": "string",              // 个人简介（可选）
-    "minecraftUsername": "string",// Minecraft用户名（可选）
-    "avatar": "string"            // 头像URL（可选）
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "username": "string",
-    "email": "string",
-    "nickname": "string",
-    "role": "string",
-    "isAdmin": "boolean",
-    "isVerified": "boolean",
-    "avatar": "string",
-    "grade": "string",
-    "class": "string",
-    "minecraftId": "string",
-    "joinDate": "date"
-  }
-  ```
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**（任意可选）：
+
+```json
+{
+  "username": "string",
+  "grade": "string",
+  "bio": "string",
+  "minecraftId": "string",
+  "avatar": "string"
+}
+```
+
+**响应示例**：
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "id": "u1", "username": "alice", "email": "a@example.com" }
+}
+```
 
 ### 2.4 更新用户角色（管理员）
+
 - **URL**: `/api/users/:id/role`
 - **方法**: `PUT`
 - **描述**: 更新用户角色（仅管理员可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
 - **请求参数**:
-  ```json
-  {
-    "role": "string"  // 角色：admin、moderator或member
-  }
-  ```
-- **响应**:
-  ```json
-  {
+
+```json
+{
+  "role": "string"  // 角色：admin、moderator 或 member
+}
+```
+
+- **统一响应包装示例**（成功或失败均外层带 code/message）：
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
     "id": "string",
     "username": "string",
     "email": "string",
     "nickname": "string",
     "role": "string",
-    "isAdmin": "boolean",
-    "isVerified": "boolean",
-    "avatar": "string",
+    "isVerified": false,
     "grade": "string",
-    "class": "string",
-    "minecraftId": "string",
-    "joinDate": "date"
+    "className": "string",
+    "minecraftId": "string"
   }
-  ```
+}
+```
 
 ### 2.5 删除用户（管理员）
+
 - **URL**: `/api/users/:id`
 - **方法**: `DELETE`
 - **描述**: 删除指定用户（仅管理员可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "message": "用户已删除"
-  }
-  ```
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **统一响应示例**：
+
+```json
+{ "code": 0, "message": "OK", "data": null }
+```
 
 ### 2.6 更新当前用户资料
+
 - **URL**: `/api/users/me`
 - **方法**: `PUT`
 - **描述**: 更新当前登录用户的资料
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "username": "string",         // 用户名（可选）
-    "email": "string",            // 邮箱（可选）
-    "grade": "string",            // 年级（可选）
-    "bio": "string",              // 个人简介（可选）
-    "minecraftUsername": "string" // Minecraft用户名（可选）
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "username": "string",
-    "email": "string",
-    "nickname": "string",
-    "role": "string",
-    "isAdmin": "boolean",
-    "isVerified": "boolean",
-    "avatar": "string",
-    "grade": "string",
-    "class": "string",
-    "minecraftId": "string",
-    "joinDate": "date"
-  }
-  ```
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**（任意可选）:
+
+```json
+{
+  "username": "string",
+  "email": "string",
+  "grade": "string",
+  "bio": "string",
+  "minecraftId": "string",
+  "avatar": "string"
+}
+```
+
+- **统一响应示例**：
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "id": "u1", "username": "alice", "email": "a@example.com", "role": "member" }
+}
+```
 
 ### 2.7 更新当前用户密码
+
 - **URL**: `/api/users/me/password`
 - **方法**: `PUT`
 - **描述**: 更新当前登录用户的密码
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
 - **请求参数**:
-  ```json
-  {
-    "currentPassword": "string",  // 当前密码
-    "newPassword": "string"       // 新密码，至少6个字符
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "message": "密码更新成功"
-  }
-  ```
+
+```json
+{
+  "currentPassword": "string",
+  "newPassword": "string"
+}
+```
+
+- **统一响应示例**：
+
+```json
+{ "code": 0, "message": "OK", "data": null }
+```
 
 ## 3. 文章接口
 
 ### 3.1 获取文章分类
+
 - **URL**: `/api/posts/categories`
 - **方法**: `GET`
 - **描述**: 获取所有文章分类
 - **响应**:
-  ```json
-  {
-    "categories": [
-      {
-        "_id": "string",
-        "name": "string",
-        "description": "string"
-      }
-    ]
-  }
-  ```
+
+```json
+{
+  "categories": [
+    {
+      "_id": "string",
+      "name": "string",
+      "description": "string"
+    }
+  ]
+}
+```
 
 ### 3.2 获取所有文章
+
 - **URL**: `/api/posts`
 - **方法**: `GET`
 - **描述**: 获取所有文章列表
@@ -698,227 +811,75 @@ app/
   - `search`: 搜索关键词（可选）
   - `sortOrder`: 排序顺序（asc或desc，默认desc）
 - **响应**:
-  ```json
-  {
-    "posts": [
-      {
+
+```json
+{
+  "posts": [
+    {
+      "id": "string",
+      "title": "string",
+      "content": "string",
+      "excerpt": "string",
+      "author": {
         "id": "string",
-        "title": "string",
-        "content": "string",
-        "excerpt": "string",
-        "author": {
+        "username": "string",
+        "avatar": "string"
+      },
+      "category": "string",
+      "tags": ["string"],
+      "featuredImage": "string",
+      "status": "string",
+      "views": "number",
+      "likes": ["string"],
+      "comments": [
+        {
           "id": "string",
-          "username": "string",
-          "avatar": "string"
-        },
-        "category": "string",
-        "tags": ["string"],
-        "featuredImage": "string",
-        "status": "string",
-        "views": "number",
-        "likes": ["string"],
-        "comments": [
-          {
+          "author": {
             "id": "string",
-            "author": {
-              "id": "string",
-              "username": "string",
-              "avatar": "string"
-            },
-            "content": "string",
-            "createdAt": "date"
-          }
-        ],
-        "createdAt": "date",
-        "updatedAt": "date"
-      }
-    ],
-    "totalPages": "number",
-    "currentPage": "number",
-    "totalPosts": "number"
-  }
-  ```
+            "username": "string",
+            "avatar": "string"
+          },
+          "content": "string",
+          "createdAt": "date"
+        }
+      ],
+      "createdAt": "date",
+      "updatedAt": "date"
+    }
+  ],
+  "totalPages": "number",
+  "currentPage": "number",
+  "totalPosts": "number"
+}
+```
 
 ### 3.3 获取单个文章
+
 - **URL**: `/api/posts/:id`
 - **方法**: `GET`
 - **描述**: 获取指定文章的详细信息
 - **响应**:
-  ```json
-  {
+
+```json
+{
+  "id": "string",
+  "title": "string",
+  "content": "string",
+  "excerpt": "string",
+  "author": {
     "id": "string",
-    "title": "string",
-    "content": "string",
-    "excerpt": "string",
-    "author": {
-      "id": "string",
-      "username": "string",
-      "avatar": "string",
-      "grade": "string",
-      "class": "string"
-    },
-    "category": "string",
-    "tags": ["string"],
-    "featuredImage": "string",
-    "status": "string",
-    "views": "number",
-    "likes": ["string"],
-    "comments": [
-      {
-        "id": "string",
-        "author": {
-          "id": "string",
-          "username": "string",
-          "avatar": "string"
-        },
-        "content": "string",
-        "createdAt": "date"
-      }
-    ],
-    "createdAt": "date",
-    "updatedAt": "date"
-  }
-  ```
-
-### 3.4 创建文章
-- **URL**: `/api/posts`
-- **方法**: `POST`
-- **描述**: 创建新文章
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "title": "string",        // 标题
-    "content": "string",      // 内容
-    "excerpt": "string",      // 摘要（可选）
-    "category": "string",     // 分类
-    "tags": ["string"],       // 标签（可选）
-    "featuredImage": "string",// 特色图片URL（可选）
-    "status": "string"        // 状态（published或draft，默认published）
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "title": "string",
-    "content": "string",
-    "excerpt": "string",
-    "author": "string",
-    "category": "string",
-    "tags": ["string"],
-    "featuredImage": "string",
-    "status": "string",
-    "views": "number",
-    "likes": ["string"],
-    "comments": [],
-    "createdAt": "date",
-    "updatedAt": "date"
-  }
-  ```
-
-### 3.5 更新文章
-- **URL**: `/api/posts/:id`
-- **方法**: `PUT`
-- **描述**: 更新指定文章（仅管理员或文章作者可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "title": "string",        // 标题（可选）
-    "content": "string",      // 内容（可选）
-    "excerpt": "string",      // 摘要（可选）
-    "category": "string",     // 分类（可选）
-    "tags": ["string"],       // 标签（可选）
-    "featuredImage": "string",// 特色图片URL（可选）
-    "status": "string"        // 状态（published或draft，默认published）
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "title": "string",
-    "content": "string",
-    "excerpt": "string",
-    "author": {
-      "id": "string",
-      "username": "string",
-      "avatar": "string"
-    },
-    "category": "string",
-    "tags": ["string"],
-    "featuredImage": "string",
-    "status": "string",
-    "views": "number",
-    "likes": ["string"],
-    "comments": [],
-    "createdAt": "date",
-    "updatedAt": "date"
-  }
-  ```
-
-### 3.6 删除文章
-- **URL**: `/api/posts/:id`
-- **方法**: `DELETE`
-- **描述**: 删除指定文章（仅管理员或文章作者可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "message": "文章已删除"
-  }
-  ```
-
-### 3.7 点赞文章
-- **URL**: `/api/posts/:id/like`
-- **方法**: `PUT`
-- **描述**: 点赞或取消点赞指定文章
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  ["string"]  // 点赞用户ID列表
-  ```
-
-### 3.8 添加评论
-- **URL**: `/api/posts/:id/comment`
-- **方法**: `POST`
-- **描述**: 为指定文章添加评论
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "content": "string"  // 评论内容
-  }
-  ```
-- **响应**:
-  ```json
-  [
+    "username": "string",
+    "avatar": "string",
+    "grade": "string",
+    "class": "string"
+  },
+  "category": "string",
+  "tags": ["string"],
+  "featuredImage": "string",
+  "status": "string",
+  "views": "number",
+  "likes": ["string"],
+  "comments": [
     {
       "id": "string",
       "author": {
@@ -929,27 +890,208 @@ app/
       "content": "string",
       "createdAt": "date"
     }
-  ]
-  ```
+  ],
+  "createdAt": "date",
+  "updatedAt": "date"
+}
+```
+
+### 3.4 创建文章
+
+- **URL**: `/api/posts`
+- **方法**: `POST`
+- **描述**: 创建新文章
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**:
+
+```json
+{
+  "title": "string",
+  "content": "string",
+  "excerpt": "string",
+  "category": "string",
+  "tags": ["string"],
+  "featuredImage": "string",
+  "status": "string"
+}
+```
+
+- **响应**:
+
+```json
+{
+  "id": "string",
+  "title": "string",
+  "content": "string",
+  "excerpt": "string",
+  "author": "string",
+  "category": "string",
+  "tags": ["string"],
+  "featuredImage": "string",
+  "status": "string",
+  "views": "number",
+  "likes": ["string"],
+  "comments": [],
+  "createdAt": "date",
+  "updatedAt": "date"
+}
+```
+
+### 3.5 更新文章
+
+- **URL**: `/api/posts/:id`
+- **方法**: `PUT`
+- **描述**: 更新指定文章（仅管理员或文章作者可用）
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**:
+
+```json
+{
+  "title": "string",
+  "content": "string",
+  "excerpt": "string",
+  "category": "string",
+  "tags": ["string"],
+  "featuredImage": "string",
+  "status": "string"
+}
+```
+
+- **响应**:
+
+```json
+{
+  "id": "string",
+  "title": "string",
+  "content": "string",
+  "excerpt": "string",
+  "author": {
+    "id": "string",
+    "username": "string",
+    "avatar": "string"
+  },
+  "category": "string",
+  "tags": ["string"],
+  "featuredImage": "string",
+  "status": "string",
+  "views": "number",
+  "likes": ["string"],
+  "comments": [],
+  "createdAt": "date",
+  "updatedAt": "date"
+}
+```
+
+### 3.6 删除文章
+
+- **URL**: `/api/posts/:id`
+- **方法**: `DELETE`
+- **描述**: 删除指定文章（仅管理员或文章作者可用）
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **响应**:
+
+```json
+{ "code": 0, "message": "OK", "data": null }
+```
+
+### 3.7 点赞文章
+
+- **URL**: `/api/posts/:id/like`
+- **方法**: `PUT`
+- **描述**: 点赞或取消点赞指定文章
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **响应**:
+
+```json
+["string"]
+```
+
+### 3.8 添加评论
+
+- **URL**: `/api/posts/:id/comment`
+- **方法**: `POST`
+- **描述**: 为指定文章添加评论
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**:
+
+```json
+{
+  "content": "string"
+}
+```
+
+- **响应**:
+
+```json
+[
+  {
+    "id": "string",
+    "author": {
+      "id": "string",
+      "username": "string",
+      "avatar": "string"
+    },
+    "content": "string",
+    "createdAt": "date"
+  }
+]
+```
 
 ## 4. 图库接口
 
 ### 4.1 获取图片分类
+
 - **URL**: `/api/gallery/categories`
 - **方法**: `GET`
 - **描述**: 获取所有图片分类
 - **响应**:
-  ```json
-  {
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
     "categories": [
-      {
-        "_id": "string",
-        "name": "string",
-        "description": "string"
-      }
+      { "id": "string", "name": "string", "description": "string" }
     ]
   }
-  ```
+}
+```
 
 ### 4.2 获取所有图片
 - **URL**: `/api/gallery`
@@ -1046,23 +1188,45 @@ app/
   }
   ```
 
-### 4.4 上传图片
+### 4.2 获取所有图片
+
 - **URL**: `/api/gallery`
-- **方法**: `POST`
-- **描述**: 上传新图片
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
+- **方法**: `GET`
+- **描述**: 获取所有图片列表
 - **请求参数**:
-  - `image`: 文件（支持jpeg/jpg/png/gif/webp格式，最大5MB）
-  - `title`: 标题
-  - `description`: 描述（可选）
-  - `category`: 分类（可选）
-  - `tags`: 标签数组（可选）
+  - `page`: 页码（默认1）
+  - `limit`: 每页数量（默认10）
+  - `category`: 分类ID（可选）
+  - `sort`: 排序字段（默认createdAt）
+  - `sortOrder`: 排序顺序（asc或desc，默认desc）
 - **响应**:
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "items": [
+      {
+        "id": "img1",
+        "title": "图1",
+        "url": "https://...",
+        "thumbnail": "https://.../thumb",
+        "uploader": { "id": "u1", "username": "alice" },
+        "category": "g1",
+        "tags": ["t1"],
+        "status": "approved",
+        "isFeatured": false,
+        "views": 12,
+        "likeCount": 3,
+        "commentCount": 1,
+        "createdAt": "2025-09-14T08:20:00Z"
+      }
+    ],
+    "pagination": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+  }
+}
+```
   ```json
   {
     "id": "string",
@@ -1083,246 +1247,264 @@ app/
   }
   ```
 
-### 4.5 更新图片信息
-- **URL**: `/api/gallery/:id`
-- **方法**: `PUT`
-- **描述**: 更新指定图片信息（仅管理员或图片作者可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "title": "string",        // 标题（可选）
-    "description": "string",  // 描述（可选）
-    "category": "string",     // 分类（可选）
-    "tags": ["string"]        // 标签（可选）
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "title": "string",
-    "description": "string",
-    "url": "string",
-    "thumbnail": "string",
-    "author": {
-      "id": "string",
-      "username": "string",
-      "avatar": "string"
-    },
-    "category": "string",
-    "tags": ["string"],
-    "likes": ["string"],
-    "comments": [],
-    "isApproved": "boolean",
-    "isFeatured": "boolean",
-    "views": "number",
-    "createdAt": "date",
-    "updatedAt": "date"
-  }
-  ```
-
 ### 4.6 删除图片
+
 - **URL**: `/api/gallery/:id`
 - **方法**: `DELETE`
-- **描述**: 删除指定图片（仅管理员或图片作者可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "message": "图片已删除"
-  }
-  ```
+- **描述**: 删除指定图片（仅管理员或图片作者）
+- **请求头**:
 
-### 4.7 点赞图片
-- **URL**: `/api/gallery/:id/like`
-- **方法**: `PUT`
-- **描述**: 点赞或取消点赞指定图片
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  ["string"]  // 点赞用户ID列表
-  ```
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
 
-### 4.8 添加评论
-- **URL**: `/api/gallery/:id/comment`
-- **方法**: `POST`
-- **描述**: 为指定图片添加评论
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "content": "string"  // 评论内容
-  }
-  ```
 - **响应**:
-  ```json
-  {
-    "id": "string",
-    "author": {
-      "id": "string",
-      "username": "string",
-      "avatar": "string"
-    },
-    "content": "string",
-    "createdAt": "date"
-  }
-  ```
 
-### 4.9 审核图片（管理员）
+```json
+{
+  "code": 0,
+  "message": "Deleted",
+  "data": { "id": "img1" }
+}
+```
+
+### 4.7 审核图片
+
 - **URL**: `/api/gallery/:id/approve`
-- **方法**: `PUT`
-- **描述**: 审核通过指定图片（仅管理员可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **响应**:
-  ```json
-  {
-    "id": "string",
-    "title": "string",
-    "description": "string",
-    "url": "string",
-    "thumbnail": "string",
-    "author": {
-      "id": "string",
-      "username": "string",
-      "avatar": "string"
-    },
-    "category": "string",
-    "tags": ["string"],
-    "likes": ["string"],
-    "comments": [],
-    "isApproved": true,
-    "isFeatured": "boolean",
-    "views": "number",
-    "createdAt": "date",
-    "updatedAt": "date"
-  }
-  ```
+- **方法**: `POST`
+- **描述**: 管理员审核图片（通过 / 拒绝）
+- **请求头**:
 
-### 4.10 设置精选图片（管理员）
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**:
+
+```json
+{
+  "approved": true,
+  "reason": "string (可选, 拒绝时填写)"
+}
+```
+
+- **响应**:
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "id": "img1",
+    "isApproved": true,
+    "approvedAt": "2025-09-14T09:10:00Z",
+    "approver": { "id": "uAdmin", "username": "admin" }
+  }
+}
+```
+
+### 4.8 收藏 / 取消收藏图片
+
+- **URL**: `/api/gallery/:id/like`
+- **方法**: `POST`
+- **描述**: 切换点赞状态（幂等切换）
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **响应**:
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "id": "img1", "liked": true, "likeCount": 4 }
+}
+```
+
+### 4.9 评论图片
+
+- **URL**: `/api/gallery/:id/comments`
+- **方法**: `POST`
+- **描述**: 发表评论
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**:
+
+```json
+{
+  "content": "string"
+}
+```
+
+- **响应**:
+
+```json
+{
+  "code": 0,
+  "message": "Created",
+  "data": {
+    "id": "c1",
+    "imageId": "img1",
+    "author": { "id": "u1", "username": "alice" },
+    "content": "string",
+    "createdAt": "2025-09-14T09:11:00Z"
+  }
+}
+```
+
+### 5.6 删除活动
+
+- **URL**: `/api/events/:id`
+- **方法**: `DELETE`
+- **描述**: 删除活动（仅组织者或管理员）
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **响应**:
+
+```json
+{
+  "code": 0,
+  "message": "Deleted",
+  "data": { "id": "evt1" }
+}
+```
+{
+  "code": 0,
+  "message": "Deleted",
+  "data": { "id": "c1" }
+}
+```
+
+### 4.11 设置精选图片（管理员）
+
 - **URL**: `/api/gallery/:id/featured`
 - **方法**: `PUT`
-- **描述**: 设置或取消指定图片为精选（仅管理员可用）
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
+- **描述**: 设置或取消指定图片为精选（仅管理员）
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **请求参数**:
+
+```json
+{
+  "featured": true
+}
+```
+
 - **响应**:
-  ```json
-  {
-    "id": "string",
-    "title": "string",
-    "description": "string",
-    "url": "string",
-    "thumbnail": "string",
-    "author": {
-      "id": "string",
-      "username": "string",
-      "avatar": "string"
-    },
-    "category": "string",
-    "tags": ["string"],
-    "likes": ["string"],
-    "comments": [],
-    "isApproved": "boolean",
-    "isFeatured": "boolean",
-    "views": "number",
-    "createdAt": "date",
-    "updatedAt": "date"
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "id": "img1",
+    "isFeatured": true,
+    "featuredAt": "2025-09-14T09:12:00Z",
+    "featuredBy": { "id": "uAdmin", "username": "admin" }
   }
-  ```
+}
+```
 
 ## 5. 活动接口
 
-### 5.1 获取活动分类
-- **URL**: `/api/events/categories`
-- **方法**: `GET`
-- **描述**: 获取所有活动分类
-- **响应**:
-  ```json
-  {
-    "categories": [
-      {
-        "_id": "string",
-        "name": "string",
-        "description": "string"
-      }
-    ]
-  }
-  ```
+### 5.7 参加活动
 
-### 5.2 获取所有活动
-- **URL**: `/api/events`
-- **方法**: `GET`
-- **描述**: 获取所有活动列表
-- **请求参数**:
-  - `page`: 页码（默认1）
-  - `limit`: 每页数量（默认10）
-  - `category`: 分类ID（可选）
-  - `status`: 状态（可选）
-  - `sort`: 排序字段（默认startDate）
+- **URL**: `/api/events/:id/join`
+- **方法**: `POST`
+- **描述**: 参加活动（需登录）
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
 - **响应**:
-  ```json
-  {
-    "events": [
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "id": "evt1", "participantCount": 10 }
+}
+```
+```
+
+### 5.8 退出活动
+
+- **URL**: `/api/events/:id/leave`
+- **方法**: `POST`
+- **描述**: 退出活动（需登录）
+- **请求头**:
+
+```json
+{
+  "Authorization": "Bearer [token]"
+}
+```
+
+- **响应**:
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": { "id": "evt1", "participantCount": 9 }
+}
+```
+  "data": {
+    "items": [
       {
-        "id": "string",
-        "title": "string",
-        "description": "string",
-        "organizer": {
-          "id": "string",
-          "username": "string",
-          "avatar": "string"
-        },
-        "startDate": "date",
-        "endDate": "date",
-        "location": "string",
-        "maxParticipants": "number",
-        "category": "string",
-        "featuredImage": "string",
-        "status": "string",
+        "id": "evt1",
+        "title": "活动标题",
+        "description": "描述",
+        "organizer": { "id": "u1", "username": "alice" },
+        "startDate": "2025-10-01T00:00:00Z",
+        "endDate": "2025-10-02T00:00:00Z",
+        "location": "礼堂",
+        "maxParticipants": 100,
+        "category": "cat1",
+        "featuredImage": "https://...",
+        "status": "open",
         "rules": "string",
         "prizes": "string",
-        "participants": [
-          {
-            "id": "string",
-            "username": "string",
-            "avatar": "string"
-          }
-        ],
-        "createdAt": "date",
-        "updatedAt": "date"
+        "participants": [ { "id": "u2", "username": "bob" } ],
+        "createdAt": "2025-09-14T08:20:00Z",
+        "updatedAt": "2025-09-14T09:00:00Z"
       }
     ],
-    "totalPages": "number",
-    "currentPage": "number",
+    "pagination": { "page": 1, "limit": 10, "total": 1, "totalPages": 1 }
+  }
+}
+```
     "totalEvents": "number"
   }
   ```
@@ -1365,44 +1547,40 @@ app/
   }
   ```
 
-### 5.4 创建活动
-- **URL**: `/api/events`
-- **方法**: `POST`
-- **描述**: 创建新活动
-- **请求头**: 
-  ```json
-  {
-    "Authorization": "Bearer [token]"
-  }
-  ```
-- **请求参数**:
-  ```json
-  {
-    "title": "string",            // 标题
-    "description": "string",      // 描述
-    "startDate": "date",          // 开始日期
-    "endDate": "date",            // 结束日期
-    "location": "string",         // 地点
-    "maxParticipants": "number",  // 最大参与人数（可选）
-    "category": "string",         // 分类
-    "featuredImage": "string",    // 特色图片URL（可选）
-    "status": "string",           // 状态（published、draft等，默认published）
-    "rules": "string",            // 规则（可选）
-    "prizes": "string"            // 奖品（可选）
-  }
-  ```
+### 5.3 获取单个活动
+
+- **URL**: `/api/events/:id`
+- **方法**: `GET`
+- **描述**: 获取指定活动的详细信息
 - **响应**:
-  ```json
-  {
-    "id": "string",
-    "title": "string",
-    "description": "string",
-    "organizer": "string",
-    "startDate": "date",
-    "endDate": "date",
-    "location": "string",
-    "maxParticipants": "number",
-    "category": "string",
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "id": "evt1",
+    "title": "活动标题",
+    "description": "描述",
+    "organizer": { "id": "u1", "username": "alice" },
+    "startDate": "2025-10-01T00:00:00Z",
+    "endDate": "2025-10-02T00:00:00Z",
+    "location": "礼堂",
+    "maxParticipants": 100,
+    "category": "cat1",
+    "featuredImage": "https://...",
+    "status": "open",
+    "rules": "string",
+    "prizes": "string",
+    "participants": [ { "id": "u2", "username": "bob" } ],
+    "isApproved": true,
+    "isFeatured": false,
+    "views": 50,
+    "createdAt": "2025-09-14T08:20:00Z",
+    "updatedAt": "2025-09-14T09:00:00Z"
+  }
+}
+```
     "featuredImage": "string",
     "status": "string",
     "rules": "string",
