@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from .core.config import get_settings
+from contextlib import asynccontextmanager
 from .api.routes import auth, users
 from .api import deps
 from .core.database import engine, Base
@@ -11,7 +12,49 @@ import asyncio
 
 settings = get_settings()
 
-app = FastAPI(title=settings.app_name)
+from .core.database import AsyncSessionLocal  # 供 lifespan 使用
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """应用生命周期：启动 -> 运行 -> 关闭
+    1. 启动阶段：建表（演示环境），插入默认管理员
+    2. 关闭阶段：释放数据库连接池
+    """
+    # 启动阶段
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    # 默认管理员
+    from sqlalchemy import select
+    from .models.user import User
+    from .core.security import get_password_hash
+    async with AsyncSessionLocal() as session:
+        res = await session.execute(select(User).where(User.username == "admin"))
+        if not res.scalar_one_or_none():
+            session.add(User(
+                username="admin",
+                email="admin@example.com",
+                password_hash=get_password_hash("admin123"),
+                role="admin",
+                nickname="超级管理员",
+                is_verified=True
+            ))
+            await session.commit()
+
+    yield  # 应用运行期
+
+    # 关闭阶段（可按需扩展）
+    await engine.dispose()
+
+# 创建FastAPI应用（合并参数，启用 lifespan）
+app = FastAPI(
+    root_path="/rdfz-md-server",
+    title=settings.app_name,
+    description="RDFZ MD Server API",
+    version=getattr(settings, "VERSION", "0.1.0"),
+    lifespan=lifespan
+)
+
 
 # 挂载静态文件
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -29,32 +72,7 @@ if settings.backend_cors_origins:
         allow_headers=["*"],
     )
 
-@app.on_event("startup")
-async def on_startup():
-    # create tables for initial demo (replace with Alembic in production)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    # 自动插入默认管理员账号
-    from sqlalchemy.ext.asyncio import AsyncSession
-    from .models.user import User
-    from .core.security import get_password_hash
-    from .core.database import AsyncSessionLocal
-    async with AsyncSessionLocal() as session:
-        from sqlalchemy import select
-        res = await session.execute(select(User).where(User.username == "admin"))
-        admin = res.scalar_one_or_none()
-        if not admin:
-            admin_user = User(
-                username="admin",
-                email="admin@example.com",
-                password_hash=get_password_hash("admin123"),
-                role="admin",
-                nickname="超级管理员",
-                is_verified=True
-            )
-            session.add(admin_user)
-            await session.commit()
+## 启动逻辑已迁移到 lifespan，不再需要 on_startup 事件
 
 @app.middleware("http")
 async def add_process_time_header(request: Request, call_next):
