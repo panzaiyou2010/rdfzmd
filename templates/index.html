@@ -292,7 +292,8 @@
     <script>
         const API_BASE = 'http://127.0.0.1:8001';
         let currentTab = 'login';
-        let currentToken = localStorage.getItem('access_token');
+    let currentToken = localStorage.getItem('access_token');
+    let currentRefreshToken = localStorage.getItem('refresh_token');
 
         // 页面加载时检查登录状态
         document.addEventListener('DOMContentLoaded', function() {
@@ -331,38 +332,77 @@
             document.getElementById('message-container').innerHTML = '';
         }
 
-        async function makeRequest(url, options = {}) {
-            try {
-                const response = await fetch(API_BASE + url, {
+        async function makeRequest(url, options = {}, retry=false) {
+            const doFetch = async () => {
+                const resp = await fetch(API_BASE + url, {
                     headers: {
                         'Content-Type': 'application/json',
                         ...options.headers
                     },
                     ...options
                 });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    throw new Error(data.detail || '请求失败');
+                let data = null;
+                try { data = await resp.json(); } catch(e) { /* ignore */ }
+                if (!resp.ok) {
+                    const detail = (data && (data.detail||data.message)) || '请求失败';
+                    throw new Error(detail);
                 }
-                
                 return data;
-            } catch (error) {
-                throw error;
+            };
+            try {
+                return await doFetch();
+            } catch (e) {
+                // 若 401 尝试刷新
+                if(!retry && /401|Unauthorized|credentials/i.test(e.message) && currentRefreshToken){
+                    try {
+                        const r = await fetch(API_BASE + '/auth/refresh', {
+                            method:'POST',
+                            headers:{'Content-Type':'application/json'},
+                            body: JSON.stringify({ refreshToken: currentRefreshToken })
+                        });
+                        const rdata = await r.json();
+                        if(r.ok && rdata.accessToken){
+                            currentToken = rdata.accessToken;
+                            if(rdata.refreshToken){
+                                currentRefreshToken = rdata.refreshToken;
+                                localStorage.setItem('refresh_token', currentRefreshToken);
+                            }
+                            localStorage.setItem('access_token', currentToken);
+                            // 重试原请求，补 Authorization
+                            const headers = {
+                                ...(options.headers||{}),
+                                'Authorization': 'Bearer ' + currentToken
+                            };
+                            return await makeRequest(url, { ...options, headers }, true);
+                        } else {
+                            throw new Error('刷新令牌失败');
+                        }
+                    } catch(err){
+                        throw err;
+                    }
+                }
+                throw e;
             }
         }
 
-        // 注册功能
-        document.getElementById('register-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const username = document.getElementById('register-username').value;
-            const email = document.getElementById('register-email').value;
-            const password = document.getElementById('register-password').value;
-            const grade = document.getElementById('register-grade').value;
-            const className = document.getElementById('register-class').value;
-            
+                                const payload = {
+                                    username,
+                                    email,
+                                    password,
+                                    grade: grade || null,
+                                    className: className || null
+                                };
+                                const data = await makeRequest('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+                                showMessage('注册成功！', 'success');
+                                localStorage.setItem('access_token', data.accessToken);
+                                currentToken = data.accessToken;
+                                if(data.refreshToken){
+                                    localStorage.setItem('refresh_token', data.refreshToken);
+                                    currentRefreshToken = data.refreshToken;
+                                }
+                                populateUserInfo(data.user);
+                                document.getElementById('auth-forms').style.display='none';
+                                document.getElementById('user-info').style.display='block';
             try {
                 function showUserInfo(user) {
                     method: 'POST',
@@ -380,6 +420,10 @@
                 // 保存token并显示用户信息
                 localStorage.setItem('access_token', data.accessToken);
                 currentToken = data.accessToken;
+                if(data.refreshToken){
+                    localStorage.setItem('refresh_token', data.refreshToken);
+                    currentRefreshToken = data.refreshToken;
+                }
                 showUserInfo(data.user);
                 
             } catch (error) {
@@ -388,7 +432,29 @@
         });
 
         // 登录功能
+    document.getElementById('login-form').addEventListener('submit', async function(e) {
         document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            try {
+                const data = await makeRequest('/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
+                localStorage.setItem('access_token', data.accessToken);
+                currentToken = data.accessToken;
+                if(data.refreshToken){
+                    localStorage.setItem('refresh_token', data.refreshToken);
+                    currentRefreshToken = data.refreshToken;
+                }
+                showMessage('登录成功', 'success');
+                populateUserInfo(data.user);
+                document.getElementById('auth-forms').style.display='none';
+                document.getElementById('user-info').style.display='block';
+                if(data.user.role === 'admin'){
+                    document.getElementById('admin-user-mgr-btn').style.display='inline-block';
+                }
+            } catch(err){
+                showMessage(err.message,'error');
+            }
         // 分页渲染
 
                     // 用户管理入口（全局作用域）

@@ -119,6 +119,46 @@ uvicorn app.main:app --reload
 - [ ] 通知与 WebSocket 实时消息
 - [ ] 国际化多语言支持
 
+## 11. 认证与刷新机制 (当前实现摘要)
+
+后端 FastAPI 已实现用户注册 / 登录 / 刷新 / 登出 / 软删除。
+
+### Token 字段
+
+返回统一驼峰：
+
+- accessToken (短期访问令牌)
+- refreshToken (长期刷新令牌，7 天有效，刷新时轮换)
+- tokenType (bearer)
+
+### 登录 & 注册
+
+`POST /auth/login` 与 `POST /auth/register` 均返回 accessToken + refreshToken + user。
+
+### 刷新
+
+`POST /auth/refresh` 传 `{ "refreshToken": "..." }`：
+
+- 校验与数据库 token_hash 比对；
+- 成功后删除旧记录并颁发新对（一次性使用策略）；
+- 失败 / 过期返回 401。
+
+### 登出
+
+`POST /auth/logout` 传 refreshToken，若存在即删除，返回 204（幂等且避免信息泄露）。
+
+### 前端自动刷新策略
+
+`index.html` 内封装 `makeRequest`：接口 401 且本地存在 refreshToken 时自动调用 `/auth/refresh`，成功后重试一次原请求。
+
+### 建议后续强化
+
+- 限制每用户 refresh token 最大数量 (设备多端控制)
+- 定时清理过期 refresh token
+- 注销账号时批量失效其全部 refresh token
+- 记录 refresh token 的 UA / IP / 最后使用时间，提供安全面板
+- 高敏操作二次验证（Re-auth / OTP）
+
 ## 11. License
 
 待定（建议：MIT 或 Apache-2.0）

@@ -1,14 +1,17 @@
-from pydantic import BaseModel, EmailStr, Field
-from typing import Optional
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from typing import Optional, ClassVar, Callable
 from datetime import datetime
 
+def _to_camel(s: str) -> str:
+    return ''.join(word.capitalize() if i else word for i, word in enumerate(s.split('_')))
+
 class CamelModel(BaseModel):
-    class Config:
-        populate_by_name = True
-        alias_generator = lambda s: ''.join(
-            word.capitalize() if i else word for i, word in enumerate(s.split('_'))
-        )
-        from_attributes = True
+    model_config = ConfigDict(
+        populate_by_name=True,
+        alias_generator=_to_camel,
+        from_attributes=True,
+        extra='ignore'
+    )
 
 class UserBase(CamelModel):
     id: str
@@ -56,6 +59,7 @@ class PasswordChange(CamelModel):
 class Token(CamelModel):
     access_token: str = Field(..., alias="accessToken")
     token_type: str = Field("bearer", alias="tokenType")
+    refresh_token: str | None = Field(None, alias="refreshToken")
 
 class TokenUser(Token):
     user: UserBase

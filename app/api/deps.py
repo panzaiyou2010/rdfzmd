@@ -1,12 +1,13 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+TOKEN_URL = "/auth/token"
 from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.database import get_db
 from ..core.security import decode_token
 from ..services.user_service import user_service
 from ..repositories.user_repository import user_repository
 
-reuseable_oauth = OAuth2PasswordBearer(tokenUrl="/auth/login")
+reuseable_oauth = OAuth2PasswordBearer(tokenUrl=TOKEN_URL, scheme_name="Bearer")
 
 async def get_current_user(token: str = Depends(reuseable_oauth), db: AsyncSession = Depends(get_db)):
     try:

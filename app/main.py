@@ -52,7 +52,10 @@ app = FastAPI(
     title=settings.app_name,
     description="RDFZ MD Server API",
     version=getattr(settings, "VERSION", "0.1.0"),
-    lifespan=lifespan
+    lifespan=lifespan,
+    servers=[
+        {"url": "http://127.0.0.1:8000/rdfz-md-server", "description": "Local with root_path"}
+    ]
 )
 
 

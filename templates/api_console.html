@@ -34,7 +34,13 @@ pre { background:#1e272e; color:#e9ecef; padding:12px; border-radius:6px; max-he
         <label>当前 Access Token</label>
         <textarea id="token" rows="3" placeholder="登录后自动填充"></textarea>
       </div>
+      <div>
+        <label>当前 Refresh Token</label>
+        <textarea id="rtoken" rows="3" placeholder="登录后自动填充"></textarea>
+      </div>
     </div>
+    <button onclick="manualRefresh()">刷新 Access Token</button>
+    <button onclick="doLogout()" class="danger">注销(Logout)</button>
     <button onclick="clearToken()" class="secondary">清除 Token</button>
   </section>
 
@@ -127,14 +133,18 @@ pre { background:#1e272e; color:#e9ecef; padding:12px; border-radius:6px; max-he
 <script>
 const API = 'http://127.0.0.1:8001';
 function setToken(t){ localStorage.setItem('access_token', t); document.getElementById('token').value = t; }
+function setRefreshToken(t){ if(!t) return; localStorage.setItem('refresh_token', t); document.getElementById('rtoken').value = t; }
 function getToken(){ const t = localStorage.getItem('access_token'); if(t) document.getElementById('token').value = t; return t; }
-function clearToken(){ localStorage.removeItem('access_token'); document.getElementById('token').value=''; log('Token 已清除'); }
+function getRefreshToken(){ const t = localStorage.getItem('refresh_token'); if(t) document.getElementById('rtoken').value = t; return t; }
+function clearToken(){ localStorage.removeItem('access_token'); localStorage.removeItem('refresh_token'); document.getElementById('token').value=''; document.getElementById('rtoken').value=''; log('Token 已清除'); }
 function log(data){ const el = document.getElementById('output'); el.textContent = (typeof data==='string'?data:JSON.stringify(data,null,2)); }
 async function request(path, options={}){ options.headers = { 'Content-Type':'application/json', ...(options.headers||{}) }; const token = getToken(); if(token) options.headers['Authorization'] = 'Bearer ' + token; const res = await fetch(API + path, options); let data; try{ data = await res.json(); }catch(e){ data = {error:'非 JSON 响应'}; } if(!res.ok){ throw new Error(data.detail || JSON.stringify(data)); } return data; }
 // 注册
-async function registerUser(){ try{ const body = { username:val('reg-username'), email:val('reg-email'), password:val('reg-password'), grade:val('reg-grade')||null, className:val('reg-class')||null, nickname:val('reg-nickname')||null, minecraftId:val('reg-mcid')||null }; const data = await request('/auth/register',{method:'POST', body:JSON.stringify(body)}); if(data.accessToken){ setToken(data.accessToken); } log(data); }catch(e){ log(e.message); } }
+async function registerUser(){ try{ const body = { username:val('reg-username'), email:val('reg-email'), password:val('reg-password'), grade:val('reg-grade')||null, className:val('reg-class')||null, nickname:val('reg-nickname')||null, minecraftId:val('reg-mcid')||null }; const data = await request('/auth/register',{method:'POST', body:JSON.stringify(body)}); if(data.accessToken){ setToken(data.accessToken); } if(data.refreshToken){ setRefreshToken(data.refreshToken); } log(data); }catch(e){ log(e.message); } }
 // 登录
-async function loginUser(){ try{ const data = await request('/auth/login',{method:'POST', body:JSON.stringify({email:val('login-email2'), password:val('login-password2')})}); if(data.accessToken){ setToken(data.accessToken); } log(data); }catch(e){ log(e.message); } }
+async function loginUser(){ try{ const data = await request('/auth/login',{method:'POST', body:JSON.stringify({email:val('login-email2'), password:val('login-password2')})}); if(data.accessToken){ setToken(data.accessToken); } if(data.refreshToken){ setRefreshToken(data.refreshToken); } log(data); }catch(e){ log(e.message); } }
+async function manualRefresh(){ try{ const rt = getRefreshToken(); if(!rt) return log('无 refresh token'); const data = await fetch(API + '/auth/refresh',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({refreshToken:rt})}); const j = await data.json(); if(data.ok){ if(j.accessToken) setToken(j.accessToken); if(j.refreshToken) setRefreshToken(j.refreshToken); log(j); } else { log(j); } }catch(e){ log(e.message); } }
+async function doLogout(){ try{ const rt = getRefreshToken(); if(!rt) return log('无 refresh token'); const res = await fetch(API + '/auth/logout',{method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({refreshToken:rt})}); if(res.status===204) { log('已注销'); clearToken(); } else { log(await res.text()); } }catch(e){ log(e.message); } }
 // 当前用户
 async function getMe(){ try{ const data = await request('/auth/me'); log(data); }catch(e){ log(e.message); } }
 // 更新当前用户
@@ -151,6 +161,7 @@ function val(id){ return document.getElementById(id).value.trim(); }
 function filterPayload(obj){ const out={}; Object.keys(obj).forEach(k=>{ const v=obj[k]; if(v!==''&&v!==null&&v!==undefined) out[k]=v; }); return out; }
 // 初始化
 getToken();
+getRefreshToken();
 </script>
 </body>
 </html>
