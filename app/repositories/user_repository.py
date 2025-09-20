@@ -5,11 +5,11 @@ from ..models.user import User
 
 class UserRepository:
     async def get_by_email(self, db: AsyncSession, email: str) -> Optional[User]:
-        res = await db.execute(select(User).where(User.email == email))
+        res = await db.execute(select(User).where(User.email == email, User.is_deleted == False))
         return res.scalar_one_or_none()
 
     async def get_by_username(self, db: AsyncSession, username: str) -> Optional[User]:
-        res = await db.execute(select(User).where(User.username == username))
+        res = await db.execute(select(User).where(User.username == username, User.is_deleted == False))
         return res.scalar_one_or_none()
 
     async def create(self, db: AsyncSession, user: User) -> User:
@@ -19,19 +19,25 @@ class UserRepository:
         return user
 
     async def get(self, db: AsyncSession, user_id: str) -> Optional[User]:
-        res = await db.execute(select(User).where(User.id == user_id))
+        res = await db.execute(select(User).where(User.id == user_id, User.is_deleted == False))
         return res.scalar_one_or_none()
 
-    async def list(self, db: AsyncSession, page: int, limit: int) -> tuple[Sequence[User], int]:
-        stmt = select(User).offset((page - 1) * limit).limit(limit)
+    async def list(self, db: AsyncSession, page: int, limit: int, username: str = None, email: str = None) -> tuple[Sequence[User], int]:
+        filters = [User.is_deleted == False]
+        if username:
+            filters.append(User.username.like(f"%{username}%"))
+        if email:
+            filters.append(User.email.like(f"%{email}%"))
+        stmt = select(User).where(*filters).offset((page - 1) * limit).limit(limit)
         res = await db.execute(stmt)
         items = res.scalars().all()
-        count_res = await db.execute(select(User))
+        count_res = await db.execute(select(User).where(*filters))
         total = len(count_res.scalars().all())  # simple for sqlite
         return items, total
 
     async def delete(self, db: AsyncSession, user: User) -> None:
-        await db.delete(user)
+        user.is_deleted = True
+        db.add(user)
         await db.commit()
 
     async def save(self, db: AsyncSession, user: User) -> User:

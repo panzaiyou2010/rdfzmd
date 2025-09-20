@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>API 控制台</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 0; padding: 0; background:#f5f7fb; }
+header { background:#303f9f; color:#fff; padding:16px 24px; }
+main { max-width:1200px; margin:0 auto; padding:20px; }
+section { background:#fff; padding:16px 20px; margin-bottom:18px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,.06); }
+h2 { margin-top:0; font-size:18px; }
+.flex { display:flex; gap:12px; flex-wrap:wrap; }
+.flex > div { flex:1; min-width:220px; }
+input,select,textarea { width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; font-size:14px; }
+button { padding:8px 14px; background:#303f9f; color:#fff; border:none; border-radius:4px; cursor:pointer; }
+button.secondary { background:#607d8b; }
+button.danger { background:#d32f2f; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+pre { background:#1e272e; color:#e9ecef; padding:12px; border-radius:6px; max-height:320px; overflow:auto; font-size:13px; }
+.badge { display:inline-block; padding:2px 6px; font-size:11px; border-radius:4px; background:#eee; margin-right:4px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+.small { font-size:12px; color:#555; }
+</style>
+</head>
+<body>
+<header>
+  <h1>已实现接口交互控制台</h1>
+</header>
+<main>
+  <section>
+    <h2>认证 Token</h2>
+    <div class="flex">
+      <div>
+        <label>当前 Access Token</label>
+        <textarea id="token" rows="3" placeholder="登录后自动填充"></textarea>
+      </div>
+    </div>
+    <button onclick="clearToken()" class="secondary">清除 Token</button>
+  </section>
+
+  <section>
+    <h2>注册 /auth/register (POST)</h2>
+    <div class="grid">
+      <div><input id="reg-username" placeholder="用户名" /></div>
+      <div><input id="reg-email" placeholder="邮箱" /></div>
+      <div><input id="reg-password" placeholder="密码" type="password" /></div>
+      <div><input id="reg-grade" placeholder="年级" /></div>
+      <div><input id="reg-class" placeholder="班级" /></div>
+      <div><input id="reg-nickname" placeholder="昵称(可选)" /></div>
+      <div><input id="reg-mcid" placeholder="Minecraft ID" /></div>
+    </div>
+    <button onclick="registerUser()">注册并获取 Token</button>
+  </section>
+
+  <section>
+    <h2>登录 /auth/login (POST)</h2>
+    <div class="flex">
+      <div><input id="login-email2" placeholder="邮箱" /></div>
+      <div><input id="login-password2" placeholder="密码" type="password" /></div>
+    </div>
+    <button onclick="loginUser()">登录</button>
+  </section>
+
+  <section>
+    <h2>当前用户 /auth/me (GET)</h2>
+    <button onclick="getMe()">获取当前用户</button>
+  </section>
+
+  <section>
+    <h2>更新当前用户 /users/me (PUT)</h2>
+    <div class="grid">
+      <div><input id="up-nickname" placeholder="新昵称" /></div>
+      <div><input id="up-grade" placeholder="年级" /></div>
+      <div><input id="up-class" placeholder="班级" /></div>
+      <div><input id="up-mcid" placeholder="Minecraft ID" /></div>
+      <div><input id="up-avatar" placeholder="头像 URL" /></div>
+      <div><input id="up-bio" placeholder="简介" /></div>
+    </div>
+    <button onclick="updateMe()">提交更新</button>
+  </section>
+
+  <section>
+    <h2>修改密码 /users/me/password (PUT)</h2>
+    <div class="flex">
+      <div><input id="pwd-old" placeholder="当前密码" type="password" /></div>
+      <div><input id="pwd-new" placeholder="新密码(>=6)" type="password" /></div>
+    </div>
+    <button onclick="changePassword()">修改密码</button>
+  </section>
+
+  <section>
+    <h2>用户列表 /users (GET, 管理员)</h2>
+    <div class="flex">
+      <div><input id="list-username" placeholder="用户名过滤" /></div>
+      <div><input id="list-email" placeholder="邮箱过滤" /></div>
+      <div><input id="list-page" type="number" value="1" min="1" /></div>
+      <div><input id="list-limit" type="number" value="10" min="1" max="50" /></div>
+    </div>
+    <button onclick="listUsers()">拉取列表</button>
+  </section>
+
+  <section>
+    <h2>调整角色 /users/{id}/role (PUT, 管理员)</h2>
+    <div class="flex">
+      <div><input id="role-user-id" placeholder="用户ID" /></div>
+      <div>
+        <select id="role-value">
+          <option value="member">member</option>
+          <option value="moderator">moderator</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="changeRole()">修改角色</button>
+  </section>
+
+  <section>
+    <h2>注销账号 /users/me (DELETE)</h2>
+    <button class="danger" onclick="deleteMe()">软删除当前账户</button>
+  </section>
+
+  <section>
+    <h2>响应输出</h2>
+    <pre id="output" placeholder="响应输出"></pre>
+  </section>
+</main>
+<script>
+const API = 'http://127.0.0.1:8001';
+function setToken(t){ localStorage.setItem('access_token', t); document.getElementById('token').value = t; }
+function getToken(){ const t = localStorage.getItem('access_token'); if(t) document.getElementById('token').value = t; return t; }
+function clearToken(){ localStorage.removeItem('access_token'); document.getElementById('token').value=''; log('Token 已清除'); }
+function log(data){ const el = document.getElementById('output'); el.textContent = (typeof data==='string'?data:JSON.stringify(data,null,2)); }
+async function request(path, options={}){ options.headers = { 'Content-Type':'application/json', ...(options.headers||{}) }; const token = getToken(); if(token) options.headers['Authorization'] = 'Bearer ' + token; const res = await fetch(API + path, options); let data; try{ data = await res.json(); }catch(e){ data = {error:'非 JSON 响应'}; } if(!res.ok){ throw new Error(data.detail || JSON.stringify(data)); } return data; }
+// 注册
+async function registerUser(){ try{ const body = { username:val('reg-username'), email:val('reg-email'), password:val('reg-password'), grade:val('reg-grade')||null, className:val('reg-class')||null, nickname:val('reg-nickname')||null, minecraftId:val('reg-mcid')||null }; const data = await request('/auth/register',{method:'POST', body:JSON.stringify(body)}); if(data.accessToken){ setToken(data.accessToken); } log(data); }catch(e){ log(e.message); } }
+// 登录
+async function loginUser(){ try{ const data = await request('/auth/login',{method:'POST', body:JSON.stringify({email:val('login-email2'), password:val('login-password2')})}); if(data.accessToken){ setToken(data.accessToken); } log(data); }catch(e){ log(e.message); } }
+// 当前用户
+async function getMe(){ try{ const data = await request('/auth/me'); log(data); }catch(e){ log(e.message); } }
+// 更新当前用户
+async function updateMe(){ try{ const update = filterPayload({ nickname:val('up-nickname'), grade:val('up-grade'), className:val('up-class'), minecraftId:val('up-mcid'), avatar:val('up-avatar'), bio:val('up-bio') }); const data = await request('/users/me',{method:'PUT', body:JSON.stringify(update)}); log(data); }catch(e){ log(e.message); } }
+// 修改密码
+async function changePassword(){ try{ const currentPassword = val('pwd-old'); const newPassword = val('pwd-new'); if(!currentPassword||!newPassword){ return log('请输入当前与新密码'); } const data = await request('/users/me/password',{method:'PUT', body:JSON.stringify({currentPassword,newPassword})}); log(data); }catch(e){ log(e.message); } }
+// 用户列表
+async function listUsers(){ try{ const page = parseInt(val('list-page'))||1; const limit = parseInt(val('list-limit'))||10; const username = val('list-username'); const email = val('list-email'); let path = `/users?page=${page}&limit=${limit}`; if(username) path += `&username=${encodeURIComponent(username)}`; if(email) path += `&email=${encodeURIComponent(email)}`; const data = await request(path); log(data); }catch(e){ log(e.message); } }
+// 改角色
+async function changeRole(){ try{ const id = val('role-user-id'); const role = val('role-value'); if(!id) return log('请输入用户ID'); const data = await request(`/users/${id}/role?role=${role}`,{method:'PUT'}); log(data); }catch(e){ log(e.message); } }
+// 注销当前账号
+async function deleteMe(){ try{ const data = await request('/users/me',{method:'DELETE'}); log(data); clearToken(); }catch(e){ log(e.message); } }
+function val(id){ return document.getElementById(id).value.trim(); }
+function filterPayload(obj){ const out={}; Object.keys(obj).forEach(k=>{ const v=obj[k]; if(v!==''&&v!==null&&v!==undefined) out[k]=v; }); return out; }
+// 初始化
+getToken();
+</script>
+</body>
+</html>

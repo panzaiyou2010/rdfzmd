@@ -20,4 +20,5 @@ class User(BaseModel, SoftDeleteMixin):
 
     password_hash: Mapped[str] = mapped_column(String(255))
 
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

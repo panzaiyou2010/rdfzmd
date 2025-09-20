@@ -35,6 +35,27 @@ async def on_startup():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
+    # 自动插入默认管理员账号
+    from sqlalchemy.ext.asyncio import AsyncSession
+    from .models.user import User
+    from .core.security import get_password_hash
+    from .core.database import AsyncSessionLocal
+    async with AsyncSessionLocal() as session:
+        from sqlalchemy import select
+        res = await session.execute(select(User).where(User.username == "admin"))
+        admin = res.scalar_one_or_none()
+        if not admin:
+            admin_user = User(
+                username="admin",
+                email="admin@example.com",
+                password_hash=get_password_hash("admin123"),
+                role="admin",
+                nickname="超级管理员",
+                is_verified=True
+            )
+            session.add(admin_user)
+            await session.commit()
+
 @app.middleware("http")
 async def add_process_time_header(request: Request, call_next):
     response = await call_next(request)
@@ -52,3 +73,7 @@ async def read_root(request: Request):
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+@app.get("/api-console", response_class=HTMLResponse)
+async def api_console(request: Request):
+    return templates.TemplateResponse("api_console.html", {"request": request})

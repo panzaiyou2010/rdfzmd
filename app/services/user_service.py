@@ -37,8 +37,8 @@ class UserService:
             raise HTTPException(status_code=404, detail="User not found")
         return user
 
-    async def list(self, db: AsyncSession, page: int, limit: int):
-        return await user_repository.list(db, page, limit)
+    async def list(self, db: AsyncSession, page: int, limit: int, username: str = None, email: str = None):
+        return await user_repository.list(db, page, limit, username=username, email=email)
 
     async def update(self, db: AsyncSession, user: User, data: UserUpdate) -> User:
         for field, value in data.dict(exclude_unset=True).items():

@@ -3,6 +3,7 @@ uvicorn[standard]==0.30.0
 SQLAlchemy==2.0.32
 aiosqlite==0.20.0
 passlib[bcrypt]==1.7.4
+bcrypt==3.2.2  # 固定兼容版本，避免缺失 __about__ 属性导致 passlib bcrypt 后端异常
 python-jose[cryptography]==3.3.0
 pydantic==2.8.2
 pydantic-settings==2.3.4
@@ -12,3 +13,8 @@ aiomysql==0.2.0
 email-validator==2.2.0
 jinja2==3.1.4
 python-multipart==0.0.12
+# 明确列出 uvicorn 运行常用依赖，防止之前 --no-deps 安装残缺
+h11==0.14.0
+anyio==4.4.0
+websockets==12.0
+click==8.1.7

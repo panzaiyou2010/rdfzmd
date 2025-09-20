@@ -255,22 +255,36 @@
             <div id="user-info" class="user-info">
                 <div class="user-avatar" id="user-avatar">U</div>
                 <h3 id="user-name">用户名</h3>
-                <div class="user-detail">
-                    <strong>邮箱:</strong> <span id="user-email"></span>
+                <div class="user-detail"><strong>昵称:</strong> <span id="user-nickname"></span></div>
+                <div class="user-detail"><strong>邮箱:</strong> <span id="user-email"></span></div>
+                <div class="user-detail"><strong>年级:</strong> <span id="user-grade"></span></div>
+                <div class="user-detail"><strong>班级:</strong> <span id="user-class"></span></div>
+                <div class="user-detail"><strong>Minecraft ID:</strong> <span id="user-mcid"></span></div>
+                <div class="user-detail"><strong>头像:</strong> <span id="user-avatar-url"></span></div>
+                <div class="user-detail"><strong>简介:</strong> <span id="user-bio"></span></div>
+                <div class="user-detail"><strong>角色:</strong> <span id="user-role"></span></div>
+                <div class="user-detail"><strong>邮箱验证:</strong> <span id="user-verified"></span></div>
+                <div class="user-detail"><strong>注册时间:</strong> <span id="user-joined"></span></div>
+                <div class="user-detail"><strong>最后登录:</strong> <span id="user-last-login"></span></div>
+                <div style="margin-top: 10px;">
+                    <button class="btn" onclick="showEditProfile()">编辑资料</button>
+                    <button class="btn" onclick="showChangePassword()">修改密码</button>
+                    <button class="btn logout-btn" onclick="logout()">退出登录</button>
+                    <button class="btn logout-btn" style="background:#6c757d;" onclick="confirmDeleteAccount()">注销账号</button>
+                    <button class="btn" id="admin-user-mgr-btn" style="display:none;background:#007bff;color:#fff;" onclick="showUserManager()">用户管理</button>
                 </div>
-                <div class="user-detail">
-                    <strong>年级:</strong> <span id="user-grade"></span>
-                </div>
-                <div class="user-detail">
-                    <strong>班级:</strong> <span id="user-class"></span>
-                </div>
-                <div class="user-detail">
-                    <strong>角色:</strong> <span id="user-role"></span>
-                </div>
-                <div class="user-detail">
-                    <strong>最后登录:</strong> <span id="user-last-login"></span>
-                </div>
-                <button class="btn logout-btn" onclick="logout()">退出登录</button>
+    <!-- 用户管理区块，仅管理员可见 -->
+    <div id="user-manager" class="user-info" style="display:none;text-align:left;max-width:700px;margin:30px auto 0;">
+        <h2>用户管理</h2>
+        <div style="margin-bottom:10px;">
+            <input id="user-search" type="text" placeholder="用户名搜索" style="width:120px;">
+            <input id="email-search" type="text" placeholder="邮箱搜索" style="width:120px;">
+            <button onclick="loadUserList(1)">搜索</button>
+            <button onclick="closeUserManager()" style="float:right;">关闭</button>
+        </div>
+        <div id="user-list"></div>
+        <div id="user-pagination" style="margin-top:10px;text-align:center;"></div>
+    </div>
             </div>
         </div>
     </div>
@@ -350,7 +364,7 @@
             const className = document.getElementById('register-class').value;
             
             try {
-                const data = await makeRequest('/auth/register', {
+                function showUserInfo(user) {
                     method: 'POST',
                     body: JSON.stringify({
                         username,
@@ -375,67 +389,225 @@
 
         // 登录功能
         document.getElementById('login-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const email = document.getElementById('login-email').value;
-            const password = document.getElementById('login-password').value;
-            
+        // 分页渲染
+
+                    // 用户管理入口（全局作用域）
+                    function showUserManager() {
+                        document.getElementById('user-manager').style.display = 'block';
+                        loadUserList();
+                    }
+                    function closeUserManager() {
+                        document.getElementById('user-manager').style.display = 'none';
+                    }
+                    // 拉取用户列表
+                    async function loadUserList(page=1) {
+                        const username = document.getElementById('user-search').value.trim();
+                        const email = document.getElementById('email-search').value.trim();
+                        let url = `/users?page=${page}&limit=10`;
+                        if (username) url += `&username=${encodeURIComponent(username)}`;
+                        if (email) url += `&email=${encodeURIComponent(email)}`;
+                        try {
+                            const data = await makeRequest(url, { headers: { 'Authorization': `Bearer ${currentToken}` } });
+                            renderUserList(data.data);
+                            renderUserPagination(data.pagination, username, email);
+                        } catch (e) {
+                            showMessage('用户列表加载失败: ' + e.message, 'error');
+                        }
+                    }
+                    // 分页渲染
+                    function renderUserPagination(pagination, username, email) {
+                        let html = '';
+                        for (let i = 1; i <= pagination.totalPages; i++) {
+                            html += `<button onclick="loadUserList(${i})" ${i===pagination.page?'style=\'font-weight:bold\'' : ''}>${i}</button> `;
+                        }
+                        document.getElementById('user-pagination').innerHTML = html;
+                    }
+                    // 渲染用户列表
+                    function renderUserList(users) {
+                        const html = [`<table style='width:100%;border-collapse:collapse;'><tr><th>用户名</th><th>昵称</th><th>邮箱</th><th>角色</th><th>操作</th></tr>`];
+                        for (const u of users) {
+                            html.push(`<tr>
+                                <td>${u.username}</td>
+                                <td>${u.nickname||''}</td>
+                                <td>${u.email}</td>
+                                <td>
+                                    <select onchange="changeUserRole('${u.id}', this.value)" ${u.role==='admin'?'disabled':''}>
+                                        <option value="member" ${u.role==='member'?'selected':''}>普通用户</option>
+                                        <option value="moderator" ${u.role==='moderator'?'selected':''}>版主</option>
+                                        <option value="admin" ${u.role==='admin'?'selected':''}>管理员</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <button onclick="deleteUser('${u.id}')" ${u.role==='admin'?'disabled':''}>删除</button>
+                                </td>
+                            </tr>`);
+                        }
+                        html.push('</table>');
+                        document.getElementById('user-list').innerHTML = html.join('');
+                    }
+                    // 角色变更
+                    async function changeUserRole(userId, role) {
+                        if (!confirm('确定要修改该用户角色？')) return;
+                        try {
+                            await makeRequest(`/users/${userId}/role?role=${role}`, {
+                                method: 'PUT',
+                                headers: { 'Authorization': `Bearer ${currentToken}` }
+                            });
+                            showMessage('角色已更新', 'success');
+                            loadUserList();
+                        } catch (e) {
+                            showMessage('角色更新失败: ' + e.message, 'error');
+                        }
+                    }
+                    // 删除用户
+                    async function deleteUser(userId) {
+                        if (!confirm('确定要删除该用户？')) return;
+                        try {
+                            await makeRequest(`/users/${userId}`, {
+                                method: 'DELETE',
+                                headers: { 'Authorization': `Bearer ${currentToken}` }
+                            });
+                            showMessage('用户已删除', 'success');
+                            loadUserList();
+                        } catch (e) {
+                            showMessage('删除失败: ' + e.message, 'error');
+                        }
+                    }
+        function renderUserPagination(pagination, username, email) {
+            let html = '';
+            for (let i = 1; i <= pagination.totalPages; i++) {
+                html += `<button onclick="loadUserList(${i})" ${i===pagination.page?'style=\'font-weight:bold\'' : ''}>${i}</button> `;
+            }
+            document.getElementById('user-pagination').innerHTML = html;
+        }
+        // 渲染用户列表
+        function renderUserList(users) {
+            const html = [`<table style='width:100%;border-collapse:collapse;'><tr><th>用户名</th><th>昵称</th><th>邮箱</th><th>角色</th><th>操作</th></tr>`];
+            for (const u of users) {
+                html.push(`<tr>
+                    <td>${u.username}</td>
+                    <td>${u.nickname||''}</td>
+                    <td>${u.email}</td>
+                    <td>
+                        <select onchange="changeUserRole('${u.id}', this.value)" ${u.role==='admin'?'disabled':''}>
+                            <option value="member" ${u.role==='member'?'selected':''}>普通用户</option>
+                            <option value="moderator" ${u.role==='moderator'?'selected':''}>版主</option>
+                            <option value="admin" ${u.role==='admin'?'selected':''}>管理员</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button onclick="deleteUser('${u.id}')" ${u.role==='admin'?'disabled':''}>删除</button>
+                    </td>
+                </tr>`);
+            }
+            html.push('</table>');
+            document.getElementById('user-list').innerHTML = html.join('');
+        }
+        // 角色变更
+        async function changeUserRole(userId, role) {
+            if (!confirm('确定要修改该用户角色？')) return;
             try {
-                const data = await makeRequest('/auth/login', {
-                    method: 'POST',
-                    body: JSON.stringify({ email, password })
+                await makeRequest(`/users/${userId}/role?role=${role}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
                 });
-                
-                showMessage('登录成功！', 'success');
-                
-                // 保存token并显示用户信息
-                localStorage.setItem('access_token', data.accessToken);
-                currentToken = data.accessToken;
-                showUserInfo(data.user);
-                
+                showMessage('角色已更新', 'success');
+                loadUserList();
+            } catch (e) {
+                showMessage('角色更新失败: ' + e.message, 'error');
+            }
+        }
+        // 删除用户
+        async function deleteUser(userId) {
+            if (!confirm('确定要删除该用户？')) return;
+            try {
+                await makeRequest(`/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                showMessage('用户已删除', 'success');
+                loadUserList();
+            } catch (e) {
+                showMessage('删除失败: ' + e.message, 'error');
+            }
+        }
+            document.getElementById('user-verified').textContent = user.isVerified ? '已验证' : '未验证';
+            document.getElementById('user-joined').textContent = user.createdAt ? new Date(user.createdAt).toLocaleString('zh-CN') : '未记录';
+            const lastLogin = user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('zh-CN') : '未记录';
+            document.getElementById('user-last-login').textContent = lastLogin;
+        }
+
+        // 编辑资料弹窗（简化为 prompt，后续可用 modal）
+        async function showEditProfile() {
+            const nickname = prompt('请输入昵称（留空不修改）', document.getElementById('user-nickname').textContent);
+            const grade = prompt('请输入年级（留空不修改）', document.getElementById('user-grade').textContent);
+            const className = prompt('请输入班级（留空不修改）', document.getElementById('user-class').textContent);
+            const minecraftId = prompt('请输入Minecraft ID（留空不修改）', document.getElementById('user-mcid').textContent);
+            const avatar = prompt('请输入头像URL（留空不修改）', document.getElementById('user-avatar-url').textContent);
+            const bio = prompt('请输入简介（留空不修改）', document.getElementById('user-bio').textContent);
+            // 构造变更字段，仅提交有效值
+            const update = {};
+            if (nickname && nickname !== '未设置') update.nickname = nickname.trim();
+            if (grade && grade !== '未设置') update.grade = grade.trim();
+            if (className && className !== '未设置') update.className = className.trim();
+            if (minecraftId && minecraftId !== '未设置') update.minecraftId = minecraftId.trim();
+            if (avatar && avatar !== '未设置') update.avatar = avatar.trim();
+            if (bio && bio !== '未设置') update.bio = bio.trim();
+            // 过滤掉空字符串
+            Object.keys(update).forEach(k => { if (!update[k]) delete update[k]; });
+            if (Object.keys(update).length === 0) return;
+            try {
+                const data = await makeRequest('/users/me', {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${currentToken}` },
+                    body: JSON.stringify(update)
+                });
+                showMessage('资料已更新', 'success');
+                showUserInfo(data);
             } catch (error) {
                 showMessage(error.message, 'error');
             }
-        });
+        }
 
-        // 检查认证状态
-        async function checkAuth() {
+        // 修改密码弹窗
+        async function showChangePassword() {
+            const oldPwd = prompt('请输入当前密码');
+            if (!oldPwd) return;
+            const newPwd = prompt('请输入新密码（至少6位）');
+            if (!newPwd || newPwd.length < 6) {
+                showMessage('新密码至少6位', 'error');
+                return;
+            }
             try {
-                const data = await makeRequest('/auth/me', {
-                    headers: {
-                        'Authorization': `Bearer ${currentToken}`
-                    }
+                await makeRequest('/users/me/password', {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${currentToken}` },
+                    body: JSON.stringify({ currentPassword: oldPwd.trim(), newPassword: newPwd.trim() })
                 });
-                
-                showUserInfo(data);
+                showMessage('密码修改成功，请重新登录', 'success');
+                logout();
             } catch (error) {
-                // Token 无效，清除并显示登录表单
-                localStorage.removeItem('access_token');
-                currentToken = null;
-                showAuthForms();
+                showMessage(error.message, 'error');
             }
         }
 
-        // 显示用户信息
-        function showUserInfo(user) {
-            document.getElementById('auth-forms').style.display = 'none';
-            document.getElementById('user-info').style.display = 'block';
-            
-            // 设置用户头像（用户名首字母）
-            const avatar = document.getElementById('user-avatar');
-            avatar.textContent = user.username.charAt(0).toUpperCase();
-            
-            // 填充用户信息
-            document.getElementById('user-name').textContent = user.username;
-            document.getElementById('user-email').textContent = user.email;
-            document.getElementById('user-grade').textContent = user.grade || '未设置';
-            document.getElementById('user-class').textContent = user.className || '未设置';
-            document.getElementById('user-role').textContent = user.role === 'admin' ? '管理员' : '普通用户';
-            
-            // 格式化最后登录时间
-            const lastLogin = user.lastLoginAt ? 
-                new Date(user.lastLoginAt).toLocaleString('zh-CN') : '未记录';
-            document.getElementById('user-last-login').textContent = lastLogin;
+        // 注销账号（软删除）
+        function confirmDeleteAccount() {
+            if (confirm('确定要注销账号吗？此操作不可恢复。')) {
+                deleteAccount();
+            }
+        }
+        async function deleteAccount() {
+            try {
+                await makeRequest('/users/me', {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                showMessage('账号已注销', 'success');
+                logout();
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
         }
 
         // 显示认证表单
