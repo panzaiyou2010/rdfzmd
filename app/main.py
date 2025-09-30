@@ -142,6 +142,7 @@ app.include_router(users.router)
 app.include_router(users.router, prefix="/api")
 
 app.include_router(activities.router)
+app.include_router(activities.router, prefix="/api")
 
 app.include_router(points.router)
 app.include_router(points.router, prefix="/api")

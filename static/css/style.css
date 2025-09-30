@@ -83,6 +83,20 @@ body {
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
 }
 
+/* 活动筛选按钮样式 */
+.filter-btn {
+    border: 1px solid rgba(209, 213, 219, 1);
+    color: rgba(75, 85, 99, 1);
+    background-color: #ffffff;
+}
+
+.filter-btn.active,
+.filter-btn:hover {
+    border-color: rgba(22, 163, 74, 0.4);
+    color: #16A34A;
+    background-color: rgba(22, 163, 74, 0.12);
+}
+
 /* 滚动条样式 */
 ::-webkit-scrollbar {
     width: 8px;
@@ -99,6 +113,17 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
     background: #15803D;
+}
+
+.create-activity-scroll {
+    max-height: min(60vh, 520px);
+    padding-right: 0.5rem;
+}
+
+.activity-modal-scroll {
+    max-height: 80vh;
+    overflow-y: auto;
+    padding-right: 0.5rem;
 }
 
 /* 用户信息悬停效果 */

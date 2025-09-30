@@ -4,11 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RDFZ Sandbox - 活动中心</title>
-    <!-- 引入Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入Font Awesome -->
     <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
-    <!-- 配置Tailwind -->
     <script>
         tailwind.config = {
             theme: {
@@ -17,224 +14,235 @@
                         primary: '#16A34A',
                         secondary: '#0891B2',
                         accent: '#F59E0B',
-                        dark: '#1e293b',
-                        light: '#f8fafc'
+                        dark: '#1E293B',
+                        light: '#F8FAFC',
+                        white: '#FFFFFF'
                     },
                     fontFamily: {
                         inter: ['Inter', 'system-ui', 'sans-serif'],
+                        minecraft: ['Minecraft', 'sans-serif']
                     },
+                    boxShadow: {
+                        subtle: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                        card: '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
+                        'card-hover': '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02)'
+                    }
                 }
             }
-        }
+        };
     </script>
-    <!-- 自定义样式 -->
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="min-h-screen bg-gray-50">
-    <!-- 导航栏 -->
-    <nav class="bg-white shadow-md fixed w-full z-50" aria-label="主导航">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex items-center">
-                    <a href="index.html" class="flex items-center space-x-3">
-                        <img src="data:image/png;base64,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" alt="RDFZ沙盒社Logo" class="h-8 w-8">
-                        <span class="text-xl font-semibold text-primary">RDFZ Sandbox</span>
-                    </a>
-                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
-                        <a href="index.html" class="text-gray-500 hover:text-gray-700 inline-flex items-center px-1 pt-1 text-sm font-medium">
-                            首页
-                        </a>
-                        <a href="activities.html" class="border-primary text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-                            活动
-                        </a>
-                        <a href="users.html" class="text-gray-500 hover:text-gray-700 inline-flex items-center px-1 pt-1 text-sm font-medium">
-                            用户
-                        </a>
+<body class="min-h-screen flex flex-col bg-white font-inter">
+    <header class="navbar bg-white text-dark shadow-subtle fixed w-full z-50">
+        <div class="container mx-auto px-4 py-4">
+            <nav class="flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="logo-container">
+                        <img src="data:image/png;base64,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" alt="RDFZ沙盒社Logo" class="h-10 w-10">
                     </div>
+                    <span class="text-xl font-semibold tracking-wide">SandBox 沙盒社</span>
                 </div>
-                <div id="navUserSection" class="hidden sm:ml-6 sm:flex sm:items-center">
-                    <!-- 用户相关内容将通过JS动态加载 -->
+                <div id="desktopNavLinks" class="hidden md:flex items-center space-x-6">
+                    <a href="forum.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
+                    </a>
+                    <a href="activities.html" class="btn-hover text-primary font-semibold py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center bg-primary/10">
+                        <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
+                    </a>
+                    <a id="desktopUsersLink" href="users.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden">
+                        <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
+                    </a>
                 </div>
-                <div class="-mr-2 flex items-center sm:hidden">
-                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100">
-                        <i class="fa fa-bars"></i>
+                <div id="navUserSection" class="hidden md:flex items-center space-x-4"></div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="text-dark focus:outline-none p-2 rounded-lg hover:bg-gray-100 transition-colors" aria-label="打开菜单">
+                        <i class="fa fa-bars text-xl" aria-hidden="true"></i>
                     </button>
                 </div>
+            </nav>
+            <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-200 mt-4">
+                <div class="py-2 space-y-1">
+                    <a href="forum.html" class="block px-4 py-2 text-dark hover:text-primary transition">论坛</a>
+                    <a href="activities.html" class="block px-4 py-2 text-primary font-semibold bg-primary/5 transition">活动</a>
+                    <a id="mobileUsersLink" href="users.html" class="hidden block px-4 py-2 text-dark hover:text-primary transition">用户</a>
+                    <div id="mobileUserSection" class="border-t border-gray-100 mt-2 pt-2 px-4 space-y-2"></div>
+                </div>
             </div>
         </div>
+    </header>
 
-        <!-- 移动端菜单 -->
-        <div id="mobile-menu" class="hidden sm:hidden">
-            <div class="pt-2 pb-3 space-y-1">
-                <a href="index.html" class="text-gray-500 hover:bg-gray-50 block pl-3 pr-4 py-2 text-base font-medium">首页</a>
-                <a href="activities.html" class="bg-primary/10 border-primary text-primary block pl-3 pr-4 py-2 border-l-4 text-base font-medium">活动</a>
-                <a href="users.html" class="text-gray-500 hover:bg-gray-50 block pl-3 pr-4 py-2 text-base font-medium">用户</a>
+    <main class="flex-grow pt-28 pb-20 bg-gradient-to-b from-white via-white to-gray-50">
+        <section class="container mx-auto px-4">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-extrabold text-gray-900 mb-2">活动中心</h1>
+                <p class="text-lg text-gray-600">参与我们组织的各类活动，丰富你的课外生活</p>
             </div>
-        </div>
-    </nav>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <input id="searchInput" type="text" placeholder="搜索活动..." class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                </div>
+                <div>
+                    <select id="sortSelect" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        <option value="startTime-asc">按开始时间排序</option>
+                        <option value="startTime-desc">按结束时间排序</option>
+                        <option value="participants-asc">按参与人数排序</option>
+                        <option value="participants-desc">按积分排序</option>
+                    </select>
+                </div>
+            </div>
 
-    <!-- 主要内容 -->
-    <div class="pt-20 max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div class="px-4 py-6 sm:px-0">
-            <!-- 页面标题和筛选 -->
-            <div class="bg-white shadow rounded-lg mb-6 p-6">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                    <div class="mb-4 sm:mb-0">
-                        <h1 class="text-2xl font-bold text-gray-900">活动中心</h1>
-                        <p class="mt-1 text-sm text-gray-500">参与沙盒社的各种精彩活动</p>
+            <div id="activityFilterCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
+                <button type="button" class="filter-card active" data-filter="all">
+                    <span class="filter-card-count" id="count-all">0</span>
+                    <span class="filter-card-label">
+                        <i class="fa fa-th-large mr-2"></i>全部活动
+                    </span>
+                </button>
+                <button type="button" class="filter-card" data-filter="upcoming">
+                    <span class="filter-card-count text-primary" id="count-upcoming">0</span>
+                    <span class="filter-card-label">
+                        <i class="fa fa-calendar-plus-o mr-2"></i>即将开始
+                    </span>
+                </button>
+                <button type="button" class="filter-card" data-filter="ongoing">
+                    <span class="filter-card-count text-emerald-600" id="count-ongoing">0</span>
+                    <span class="filter-card-label">
+                        <i class="fa fa-hourglass-start mr-2"></i>进行中
+                    </span>
+                </button>
+                <button type="button" class="filter-card" data-filter="ended">
+                    <span class="filter-card-count text-gray-600" id="count-ended">0</span>
+                    <span class="filter-card-label">
+                        <i class="fa fa-calendar-check-o mr-2"></i>已结束
+                    </span>
+                </button>
+                <button type="button" class="filter-card" data-filter="joined" data-requires-auth="true">
+                    <span class="filter-card-count text-secondary" id="count-joined">0</span>
+                    <span class="filter-card-label">
+                        <i class="fa fa-user-check mr-2"></i>我参与的
+                    </span>
+                </button>
+                <button type="button" class="filter-card hidden" data-filter="owned" data-requires-auth="true" id="ownedActivitiesCard">
+                    <span class="filter-card-count text-indigo-600" id="count-owned">0</span>
+                    <span class="filter-card-label">
+                        <i class="fa fa-user-circle mr-2"></i>我创建的
+                    </span>
+                </button>
+            </div>
+
+            <div class="flex justify-end mb-6">
+                <button id="createActivityButton" class="hidden inline-flex items-center gap-2 px-5 py-3 bg-primary text-white font-medium rounded-xl shadow-subtle hover:bg-primary/90 transition">
+                    <i class="fa fa-plus" aria-hidden="true"></i>
+                    创建活动
+                </button>
+            </div>
+
+            <div id="activitiesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <!-- 活动卡片将通过JavaScript动态生成 -->
+            </div>
+
+            <div id="pagination" class="hidden">
+                <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="text-sm text-gray-500">
+                        显示 <span id="startItem" class="font-medium text-gray-900"></span> - <span id="endItem" class="font-medium text-gray-900"></span> / <span id="totalItems" class="font-medium text-gray-900"></span> 项
                     </div>
+                    <div id="pageNumbers" class="inline-flex items-center rounded-lg shadow-sm overflow-hidden"></div>
+                </div>
+            </div>
 
-                    <!-- 搜索框 -->
-                    <div class="flex-1 max-w-lg">
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <i class="fa fa-search text-gray-400"></i>
-                            </div>
-                            <input type="text" id="searchInput" 
-                                class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-primary focus:border-primary"
-                                placeholder="搜索活动名称、描述...">
-                        </div>
+            <!-- 活动详情模态框 -->
+            <div id="activityModal" class="fixed inset-0 flex items-center justify-center z-50 hidden">
+                <div class="modal-overlay absolute inset-0 bg-black opacity-50"></div>
+            <div class="modal-container bg-white rounded-lg shadow-lg overflow-hidden max-w-3xl w-full z-10 max-h-[90vh] flex">
+                <div id="modalContent" class="p-6 activity-modal-scroll flex-1">
+                        <!-- 活动详情内容将通过JavaScript动态生成 -->
                     </div>
                 </div>
+            </div>
+        </section>
+    </main>
 
-                <!-- 筛选和排序 -->
-                <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
-                    <!-- 状态筛选 -->
-                    <div class="flex flex-wrap gap-2">
-                        <button class="filter-btn active" data-status="all">全部</button>
-                        <button class="filter-btn" data-status="upcoming">即将开始</button>
-                        <button class="filter-btn" data-status="ongoing">进行中</button>
-                        <button class="filter-btn" data-status="ended">已结束</button>
-                        <button class="filter-btn" data-status="joined">我参与的</button>
+    <footer class="bg-white text-dark shadow-subtle py-4">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <div class="text-center md:text-left mb-4 md:mb-0">
+                    <span class="text-sm text-gray-500">© 2023 SandBox 沙盒社. All rights reserved.</span>
+                </div>
+                <div class="flex gap-4">
+                    <a href="about.html" class="text-sm text-gray-500 hover:text-primary transition">关于我们</a>
+                    <a href="contact.html" class="text-sm text-gray-500 hover:text-primary transition">联系我们</a>
+                    <a href="privacy.html" class="text-sm text-gray-500 hover:text-primary transition">隐私政策</a>
+                    <a href="terms.html" class="text-sm text-gray-500 hover:text-primary transition">服务条款</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="createActivityModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center px-4">
+        <div class="bg-white rounded-2xl shadow-card w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                <h3 class="text-xl font-semibold text-dark">创建新活动</h3>
+                <button type="button" id="closeCreateActivity" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="createActivityForm" class="flex flex-col h-full">
+                <div class="flex-1 overflow-y-auto px-6 py-6 space-y-5 create-activity-scroll">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label for="createActivityTitle" class="block text-sm font-medium text-gray-700 mb-1">标题</label>
+                        <input id="createActivityTitle" name="title" type="text" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入活动标题">
                     </div>
-
-                    <!-- 排序选择 -->
-                    <div class="flex items-center space-x-4">
-                        <label class="text-sm font-medium text-gray-700">排序：</label>
-                        <select id="sortSelect" class="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
-                            <option value="startTime-asc">开始时间（早→晚）</option>
-                            <option value="startTime-desc">开始时间（晚→早）</option>
-                            <option value="createdAt-desc">发布时间（新→旧）</option>
-                            <option value="participants-desc">参与人数（多→少）</option>
-                            <option value="points-desc">积分奖励（高→低）</option>
+                    <div class="md:col-span-2">
+                        <label for="createActivityDescription" class="block text-sm font-medium text-gray-700 mb-1">描述</label>
+                        <textarea id="createActivityDescription" name="description" required rows="4" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="描述活动详情、流程等"></textarea>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="createActivityLocation" class="block text-sm font-medium text-gray-700 mb-1">地点（可选）</label>
+                        <input id="createActivityLocation" name="location" type="text" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="如：线上 / 校园礼堂">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="createActivityPrizes" class="block text-sm font-medium text-gray-700 mb-1">奖品</label>
+                        <textarea id="createActivityPrizes" name="prizes" required rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="列出活动奖励"></textarea>
+                    </div>
+                    <div>
+                        <label for="createActivityStartTime" class="block text-sm font-medium text-gray-700 mb-1">开始时间</label>
+                        <input id="createActivityStartTime" name="startTime" type="datetime-local" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label for="createActivityEndTime" class="block text-sm font-medium text-gray-700 mb-1">结束时间</label>
+                        <input id="createActivityEndTime" name="endTime" type="datetime-local" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label for="createActivitySignupDeadline" class="block text-sm font-medium text-gray-700 mb-1">报名截止时间</label>
+                        <input id="createActivitySignupDeadline" name="signupDeadline" type="datetime-local" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label for="createActivityMaxParticipants" class="block text-sm font-medium text-gray-700 mb-1">最大人数</label>
+                        <input id="createActivityMaxParticipants" name="maxParticipants" type="number" min="1" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入整数">
+                    </div>
+                    <div>
+                        <label for="createActivityStatus" class="block text-sm font-medium text-gray-700 mb-1">状态</label>
+                        <select id="createActivityStatus" name="status" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="upcoming" selected>即将开始 (upcoming)</option>
+                            <option value="ongoing">进行中 (ongoing)</option>
+                            <option value="ended">已结束 (ended)</option>
+                            <option value="cancelled">已取消 (cancelled)</option>
                         </select>
                     </div>
                 </div>
-            </div>
-
-            <!-- 活动统计 -->
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-4 mb-6">
-                <div class="bg-white overflow-hidden shadow rounded-lg">
-                    <div class="p-5">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0">
-                                <i class="fa fa-calendar text-primary text-2xl"></i>
-                            </div>
-                            <div class="ml-5 w-0 flex-1">
-                                <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">总活动数</dt>
-                                    <dd id="totalActivities" class="text-lg font-medium text-gray-900">0</dd>
-                                </dl>
-                            </div>
-                        </div>
-                    </div>
                 </div>
-
-                <div class="bg-white overflow-hidden shadow rounded-lg">
-                    <div class="p-5">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0">
-                                <i class="fa fa-play text-green-500 text-2xl"></i>
-                            </div>
-                            <div class="ml-5 w-0 flex-1">
-                                <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">进行中</dt>
-                                    <dd id="ongoingActivities" class="text-lg font-medium text-gray-900">0</dd>
-                                </dl>
-                            </div>
-                        </div>
-                    </div>
+                <div class="flex justify-end space-x-3 px-6 py-4 border-t border-gray-100 bg-white">
+                    <button type="button" id="cancelCreateActivity" class="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50">取消</button>
+                    <button type="submit" id="submitCreateActivity" class="px-5 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90">创建活动</button>
                 </div>
-
-                <div class="bg-white overflow-hidden shadow rounded-lg">
-                    <div class="p-5">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0">
-                                <i class="fa fa-clock-o text-amber-500 text-2xl"></i>
-                            </div>
-                            <div class="ml-5 w-0 flex-1">
-                                <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">即将开始</dt>
-                                    <dd id="upcomingActivities" class="text-lg font-medium text-gray-900">0</dd>
-                                </dl>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-white overflow-hidden shadow rounded-lg">
-                    <div class="p-5">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0">
-                                <i class="fa fa-users text-blue-500 text-2xl"></i>
-                            </div>
-                            <div class="ml-5 w-0 flex-1">
-                                <dl>
-                                    <dt class="text-sm font-medium text-gray-500 truncate">我参与的</dt>
-                                    <dd id="myActivities" class="text-lg font-medium text-gray-900">0</dd>
-                                </dl>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 活动列表 -->
-            <div id="activitiesList" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                <!-- 活动卡片将通过JavaScript动态加载 -->
-                <div class="col-span-full flex items-center justify-center py-12">
-                    <i class="fa fa-spinner fa-spin text-2xl text-gray-400"></i>
-                    <span class="ml-2 text-gray-500">加载中...</span>
-                </div>
-            </div>
-
-            <!-- 分页控件 -->
-            <div id="pagination" class="hidden mt-6 bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6 rounded-lg shadow">
-                <div class="flex-1 flex justify-between sm:hidden">
-                    <button id="prevPageMobile" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                        上一页
-                    </button>
-                    <button id="nextPageMobile" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                        下一页
-                    </button>
-                </div>
-                <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                    <div>
-                        <p class="text-sm text-gray-700">
-                            显示第 <span id="startItem" class="font-medium">1</span> 到 <span id="endItem" class="font-medium">9</span> 项，
-                            共 <span id="totalItems" class="font-medium">0</span> 项结果
-                        </p>
-                    </div>
-                    <div>
-                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" id="pageNumbers" aria-label="分页导航">
-                            <!-- 分页按钮将通过JavaScript动态生成 -->
-                        </nav>
-                    </div>
-                </div>
-            </div>
+            </form>
         </div>
     </div>
 
-    <!-- 活动详情模态框 -->
-    <div id="activityModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-        <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-2xl shadow-lg rounded-md bg-white">
-            <div id="modalContent">
-                <!-- 活动详情内容将通过JavaScript动态加载 -->
-            </div>
-        </div>
-    </div>
-
-    <!-- JavaScript -->
+<!-- JavaScript -->
     <script src="js/config.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/api.js"></script>
@@ -250,12 +258,27 @@
                 this.statusFilter = 'all';
                 this.sortBy = 'startTime-asc';
                 this.userActivities = new Set(); // 用户参与的活动ID
+                this.currentUser = null;
+                this.currentUserId = null;
+                this.eventCache = new Map();
+
+                this.createActivityButton = document.getElementById('createActivityButton');
+                this.createActivityModal = document.getElementById('createActivityModal');
+                this.createActivityForm = document.getElementById('createActivityForm');
+                this.closeCreateActivityButton = document.getElementById('closeCreateActivity');
+                this.cancelCreateActivityButton = document.getElementById('cancelCreateActivity');
+                this.filterCards = Array.from(document.querySelectorAll('.filter-card'));
+                this.joinedFilterCard = document.querySelector('.filter-card[data-filter="joined"]');
+                this.ownedFilterCard = document.getElementById('ownedActivitiesCard');
+
+                this.submitCreateActivityButton = document.getElementById('submitCreateActivity');
 
                 this.init();
             }
 
             async init() {
                 this.bindEvents();
+                await this.resolveCurrentUser();
                 await this.loadActivities();
                 this.updateNavigation();
             }
@@ -273,21 +296,63 @@
                     this.filterAndDisplayActivities();
                 }, 300));
 
-                // 状态筛选
-                document.querySelectorAll('.filter-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                        btn.classList.add('active');
-                        this.statusFilter = btn.dataset.status;
-                        this.filterAndDisplayActivities();
+                if (this.filterCards.length) {
+                    this.filterCards.forEach(card => {
+                        card.addEventListener('click', () => {
+                            const filterValue = card.dataset.filter || 'all';
+                            const requiresAuth = card.dataset.requiresAuth === 'true';
+
+                            if (requiresAuth && !this.currentUserId) {
+                                Utils.showMessage('请先登录后查看相关活动', 'info');
+                                return;
+                            }
+
+                            if (this.statusFilter === filterValue) {
+                                return;
+                            }
+
+                            this.statusFilter = filterValue;
+                            this.filterAndDisplayActivities();
+                        });
                     });
-                });
+                }
 
                 // 排序
                 document.getElementById('sortSelect').addEventListener('change', (e) => {
                     this.sortBy = e.target.value;
                     this.filterAndDisplayActivities();
                 });
+
+                if (this.createActivityButton) {
+                    this.createActivityButton.addEventListener('click', () => {
+                        if (!this.currentUserId) {
+                            Utils.showMessage('请先登录后再创建活动', 'warning');
+                            window.location.href = 'login.html';
+                            return;
+                        }
+                        this.openCreateActivityModal();
+                    });
+                }
+
+                if (this.closeCreateActivityButton) {
+                    this.closeCreateActivityButton.addEventListener('click', () => this.closeCreateActivityModal());
+                }
+
+                if (this.cancelCreateActivityButton) {
+                    this.cancelCreateActivityButton.addEventListener('click', () => this.closeCreateActivityModal());
+                }
+
+                if (this.createActivityModal) {
+                    this.createActivityModal.addEventListener('click', (e) => {
+                        if (e.target === this.createActivityModal) {
+                            this.closeCreateActivityModal();
+                        }
+                    });
+                }
+
+                if (this.createActivityForm) {
+                    this.createActivityForm.addEventListener('submit', (event) => this.handleCreateActivitySubmit(event));
+                }
 
                 // 模态框关闭
                 document.getElementById('activityModal').addEventListener('click', (e) => {
@@ -297,20 +362,47 @@
                 });
             }
 
+            async resolveCurrentUser() {
+                const token = localStorage.getItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
+                if (!token) {
+                    this.currentUser = null;
+                    this.currentUserId = null;
+                    this.updateCreateActivityAccess();
+                    return;
+                }
+
+                try {
+                    const response = await apiService.getCurrentUser();
+                    if (response.code === 0) {
+                        this.currentUser = response.data;
+                        this.currentUserId = response.data.id;
+                        this.updateCreateActivityAccess();
+                        return;
+                    }
+                } catch (error) {
+                    console.warn('Failed to resolve current user:', error);
+                }
+
+                this.currentUser = null;
+                this.currentUserId = null;
+                this.updateCreateActivityAccess();
+            }
+
             async loadActivities() {
                 try {
                     // 获取活动列表
-                    const response = await apiService.getActivities(1, 100); // 获取所有活动用于前端筛选
-                    
+                    const response = await apiService.getActivities(1, 100);
+
                     if (response.code === 0) {
-                        this.activities = response.data.items || [];
-                        
-                        // 如果用户已登录，获取用户参与的活动
-                        const token = localStorage.getItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
-                        if (token) {
+                        this.activities = (response.data?.items || []).map(event => ({ ...event }));
+                        this.eventCache.clear();
+
+                        if (this.currentUserId) {
                             await this.loadUserActivities();
+                        } else {
+                            this.userActivities = new Set();
                         }
-                        
+
                         this.updateStatistics();
                         this.filterAndDisplayActivities();
                     } else {
@@ -323,46 +415,94 @@
             }
 
             async loadUserActivities() {
+                this.userActivities = new Set();
+
+                if (!this.currentUserId || !this.activities.length) {
+                    return;
+                }
+
                 try {
-                    // 这里应该调用获取用户参与活动的API
-                    // 暂时使用模拟数据
-                    this.userActivities = new Set([1, 3]); // 假设用户参与了ID为1和3的活动
+                    const detailResults = await Promise.allSettled(
+                        this.activities.map(activity => apiService.getEventDetail(activity.id))
+                    );
+
+                    detailResults.forEach((result, index) => {
+                        if (result.status !== 'fulfilled') {
+                            return;
+                        }
+
+                        const payload = result.value;
+                        if (!payload || payload.code !== 0 || !payload.data) {
+                            return;
+                        }
+
+                        const detail = payload.data;
+                        this.eventCache.set(detail.id, detail);
+
+                        const participants = detail.participants || [];
+                        const joined = participants.some(p => p.userId === this.currentUserId);
+                        if (joined) {
+                            this.userActivities.add(String(detail.id));
+                        }
+
+                        const participantCount = detail.participantCount ?? participants.length ?? 0;
+                        const activity = this.activities[index];
+                        if (activity && activity.id === detail.id) {
+                            this.activities[index] = {
+                                ...activity,
+                                participantCount,
+                                status: detail.status || activity.status,
+                                featuredImage: detail.featuredImage || activity.featuredImage,
+                                maxParticipants: detail.maxParticipants ?? activity.maxParticipants,
+                                location: detail.location ?? activity.location,
+                            };
+                        }
+                    });
                 } catch (error) {
                     console.error('Failed to load user activities:', error);
                 }
             }
 
             updateStatistics() {
-                const now = new Date();
-                
-                const ongoing = this.activities.filter(activity => {
-                    const startTime = new Date(activity.startTime);
-                    const endTime = new Date(activity.endTime);
-                    return startTime <= now && now <= endTime;
-                }).length;
+                const total = this.activities.length;
+                const ongoing = this.activities.filter(activity => this.getActivityStatus(activity) === 'ongoing').length;
+                const upcoming = this.activities.filter(activity => this.getActivityStatus(activity) === 'upcoming').length;
+                const ended = this.activities.filter(activity => this.getActivityStatus(activity) === 'ended').length;
+                const joined = this.activities.filter(activity => this.userActivities.has(String(activity.id))).length;
+                const owned = this.currentUserId
+                    ? this.activities.filter(activity => String(activity.ownerId) === String(this.currentUserId)).length
+                    : 0;
 
-                const upcoming = this.activities.filter(activity => {
-                    const startTime = new Date(activity.startTime);
-                    return startTime > now;
-                }).length;
+                const counts = {
+                    'count-all': total,
+                    'count-ongoing': ongoing,
+                    'count-upcoming': upcoming,
+                    'count-ended': ended,
+                    'count-joined': joined,
+                    'count-owned': owned,
+                };
 
-                const myActivities = this.activities.filter(activity => 
-                    this.userActivities.has(activity.id)
-                ).length;
+                Object.entries(counts).forEach(([id, value]) => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.textContent = value;
+                    }
+                });
 
-                document.getElementById('totalActivities').textContent = this.activities.length;
-                document.getElementById('ongoingActivities').textContent = ongoing;
-                document.getElementById('upcomingActivities').textContent = upcoming;
-                document.getElementById('myActivities').textContent = myActivities;
+                this.updateActiveFilterCards();
             }
 
             getActivityStatus(activity) {
+                if (activity.status) {
+                    return String(activity.status).toLowerCase();
+                }
+
                 const now = new Date();
                 const startTime = new Date(activity.startTime);
                 const endTime = new Date(activity.endTime);
 
                 if (now < startTime) return 'upcoming';
-                if (now > endTime) return 'ended';
+                if (endTime && now > endTime) return 'ended';
                 return 'ongoing';
             }
 
@@ -380,7 +520,11 @@
                 // 应用状态筛选
                 if (this.statusFilter !== 'all') {
                     if (this.statusFilter === 'joined') {
-                        filtered = filtered.filter(activity => this.userActivities.has(activity.id));
+                        filtered = filtered.filter(activity => this.userActivities.has(String(activity.id)));
+                    } else if (this.statusFilter === 'owned') {
+                        filtered = filtered.filter(activity =>
+                            this.currentUserId && String(activity.ownerId) === String(this.currentUserId)
+                        );
                     } else {
                         filtered = filtered.filter(activity => this.getActivityStatus(activity) === this.statusFilter);
                     }
@@ -389,12 +533,26 @@
                 // 应用排序
                 filtered.sort((a, b) => {
                     const [field, order] = this.sortBy.split('-');
-                    let aValue = a[field];
-                    let bValue = b[field];
+                    const sortFieldMap = {
+                        startTime: 'startTime',
+                        createdAt: 'createdAt',
+                        participants: 'participantCount',
+                        points: 'participantCount',
+                    };
+                    const targetField = sortFieldMap[field] || field;
+
+                    let aValue = a[targetField];
+                    let bValue = b[targetField];
                     
-                    if (field.includes('Time') || field.includes('At')) {
+                    const dateFields = ['startTime', 'endTime', 'createdAt', 'updatedAt', 'signupDeadline'];
+                    if (dateFields.includes(targetField)) {
                         aValue = new Date(aValue || 0);
                         bValue = new Date(bValue || 0);
+                    }
+
+                    if (targetField === 'participantCount' || targetField === 'maxParticipants') {
+                        aValue = Number(aValue ?? 0);
+                        bValue = Number(bValue ?? 0);
                     }
                     
                     const comparison = aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
@@ -407,6 +565,24 @@
                 
                 this.displayActivities();
                 this.updatePagination();
+                this.updateActiveFilterCards();
+            }
+
+            updateActiveFilterCards() {
+                if (!this.filterCards || !this.filterCards.length) return;
+
+                this.filterCards.forEach(card => {
+                    if (card.classList.contains('hidden')) {
+                        card.classList.remove('active');
+                        return;
+                    }
+
+                    if ((card.dataset.filter || 'all') === this.statusFilter) {
+                        card.classList.add('active');
+                    } else {
+                        card.classList.remove('active');
+                    }
+                });
             }
 
             displayActivities() {
@@ -428,14 +604,14 @@
                 const endIndex = Math.min(startIndex + this.pageSize, this.filteredActivities.length);
                 const pageActivities = this.filteredActivities.slice(startIndex, endIndex);
 
-                activitiesList.innerHTML = pageActivities.map(activity => this.createActivityCard(activity)).join('');
+                    activitiesList.innerHTML = pageActivities.map(activity => this.createActivityCard(activity)).join('');
 
                 // 绑定卡片点击事件
                 activitiesList.querySelectorAll('.activity-card').forEach(card => {
-                    card.addEventListener('click', () => {
-                        const activityId = parseInt(card.dataset.activityId);
-                        this.showActivityDetail(activityId);
-                    });
+                        card.addEventListener('click', async () => {
+                            const activityId = card.dataset.activityId;
+                            await this.showActivityDetail(activityId);
+                        });
                 });
 
                 document.getElementById('pagination').classList.remove('hidden');
@@ -443,7 +619,8 @@
 
             createActivityCard(activity) {
                 const status = this.getActivityStatus(activity);
-                const isJoined = this.userActivities.has(activity.id);
+                const isJoined = this.userActivities.has(String(activity.id));
+                const isOwner = this.currentUserId && String(activity.ownerId) === String(this.currentUserId);
                 
                 const statusConfig = {
                     upcoming: { class: 'badge-warning', text: '即将开始' },
@@ -461,8 +638,11 @@
                         </div>
                         <div class="p-6">
                             <div class="flex items-center justify-between mb-2">
-                                <span class="badge ${statusBadge.class}">${statusBadge.text}</span>
-                                ${isJoined ? '<span class="badge badge-info">已参与</span>' : ''}
+                                <div class="flex items-center gap-2">
+                                    <span class="badge ${statusBadge.class}">${statusBadge.text}</span>
+                                    ${isOwner ? '<span class="badge badge-info">我创建的</span>' : ''}
+                                </div>
+                                ${isJoined && !isOwner ? '<span class="badge badge-info">已参与</span>' : ''}
                             </div>
                             <h3 class="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">${activity.title}</h3>
                             <p class="text-gray-600 text-sm mb-4 line-clamp-3">${activity.description}</p>
@@ -493,16 +673,103 @@
             }
 
             async showActivityDetail(activityId) {
-                const activity = this.activities.find(a => a.id === activityId);
-                if (!activity) return;
+                const baseActivity = this.activities.find(a => String(a.id) === String(activityId));
+                if (!baseActivity) {
+                    return;
+                }
 
                 const modal = document.getElementById('activityModal');
                 const modalContent = document.getElementById('modalContent');
-                
+
+                modalContent.innerHTML = `
+                    <div class="py-16 flex flex-col items-center text-gray-500">
+                        <i class="fa fa-spinner fa-pulse text-3xl mb-4"></i>
+                        <span>正在加载活动详情...</span>
+                    </div>
+                `;
+                modal.classList.remove('hidden');
+
+                const detail = await this.fetchActivityDetail(activityId);
+                const activity = detail ? { ...baseActivity, ...detail } : baseActivity;
+                const participants = detail?.participants ?? [];
+                const participantCount = typeof activity.participantCount === 'number'
+                    ? activity.participantCount
+                    : participants.length;
+
                 const status = this.getActivityStatus(activity);
-                const isJoined = this.userActivities.has(activity.id);
+                const isJoined = this.userActivities.has(String(activity.id));
+                const isOwner = this.currentUserId && String(activity.ownerId) === String(this.currentUserId);
                 const canJoin = status === 'upcoming' || status === 'ongoing';
-                
+
+                const actionHtml = (() => {
+                    if (isOwner) {
+                        return `
+                            <button class="px-4 py-2 bg-blue-100 text-blue-600 rounded-md text-sm font-medium cursor-not-allowed" disabled>
+                                我是活动创建者
+                            </button>
+                        `;
+                    }
+
+                    if (!this.currentUserId) {
+                        return `
+                            <a href="login.html" class="px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90">
+                                登录后报名
+                            </a>
+                        `;
+                    }
+
+                    if (isJoined) {
+                        return `
+                            <button class="px-4 py-2 bg-gray-500 text-white rounded-md text-sm font-medium cursor-not-allowed" disabled>
+                                已参与
+                            </button>
+                        `;
+                    }
+
+                    if (canJoin) {
+                        return `
+                            <button id="joinActivity" data-activity-id="${activity.id}" class="px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90">
+                                报名参与
+                            </button>
+                        `;
+                    }
+
+                    return `
+                        <button class="px-4 py-2 bg-gray-300 text-gray-600 rounded-md text-sm font-medium cursor-not-allowed" disabled>
+                            暂不可报名
+                        </button>
+                    `;
+                })();
+
+                const participantsListHtml = (() => {
+                    if (!participants.length) {
+                        return `
+                            <div class="text-sm text-gray-400 py-2">
+                                还没有人报名，快来成为第一位参与者吧！
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <ul class="space-y-2 max-h-48 overflow-y-auto pr-2">
+                            ${participants.map(participant => {
+                                const user = participant.user || {};
+                                const displayName = user.nickname || user.username || '匿名用户';
+                                const avatar = user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
+                                return `
+                                    <li class="flex items-center gap-3 bg-gray-50 rounded-xl px-3 py-2">
+                                        <img src="${avatar}" alt="${displayName}" class="w-8 h-8 rounded-full object-cover">
+                                        <div class="flex-1">
+                                            <p class="text-sm font-medium text-gray-900">${displayName}</p>
+                                            <p class="text-xs text-gray-400">${Utils.formatDate(participant.joinedAt, 'YYYY-MM-DD HH:mm')} 加入</p>
+                                        </div>
+                                    </li>
+                                `;
+                            }).join('')}
+                        </ul>
+                    `;
+                })();
+
                 modalContent.innerHTML = `
                     <div class="flex items-center justify-between pb-3 mb-4 border-b">
                         <h3 class="text-xl font-semibold text-gray-900">${activity.title}</h3>
@@ -512,11 +779,17 @@
                     </div>
                     
                     <div class="mb-6">
-                        <img src="${activity.image || `https://picsum.photos/600/300?random=${activity.id}`}" 
+                        <img src="${activity.featuredImage || activity.image || `https://picsum.photos/600/300?random=${activity.id}`}" 
                              alt="${activity.title}" class="w-full h-64 object-cover rounded-lg">
                     </div>
+                    ${isOwner ? `
+                        <div class="mb-4 flex items-start gap-2 p-3 rounded-lg bg-blue-50 text-blue-700 text-sm">
+                            <i class="fa fa-info-circle mt-0.5"></i>
+                            <span>您是该活动的创建者，系统已默认将您列入参与名单。</span>
+                        </div>
+                    ` : ''}
                     
-                    <div class="space-y-4">
+                    <div class="space-y-5">
                         <div>
                             <h4 class="font-medium text-gray-900 mb-2">活动描述</h4>
                             <p class="text-gray-600">${activity.description}</p>
@@ -537,10 +810,10 @@
                             </div>
                             <div>
                                 <h4 class="font-medium text-gray-900 mb-2">参与人数</h4>
-                                <p class="text-gray-600">${activity.participantCount || 0}/${activity.maxParticipants || '不限'} 人</p>
+                                <p class="text-gray-600">${participantCount}/${activity.maxParticipants || '不限'} 人</p>
                             </div>
                         </div>
-                        
+
                         ${activity.requirements ? `
                             <div>
                                 <h4 class="font-medium text-gray-900 mb-2">参与要求</h4>
@@ -554,60 +827,199 @@
                                 <p class="text-primary font-medium">${activity.points} 积分</p>
                             </div>
                         ` : ''}
+
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-medium text-gray-900">参与者 (${participants.length}${activity.maxParticipants ? `/${activity.maxParticipants}` : ''})</h4>
+                                ${participants.length ? `<span class="text-xs text-gray-400">按报名时间排序</span>` : ''}
+                            </div>
+                            ${participantsListHtml}
+                        </div>
                         
                         <div class="flex justify-end space-x-3 pt-4 border-t">
                             <button id="closeModal" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
                                 关闭
                             </button>
-                            ${canJoin && !isJoined ? `
-                                <button id="joinActivity" data-activity-id="${activity.id}" class="px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90">
-                                    报名参与
-                                </button>
-                            ` : isJoined ? `
-                                <button class="px-4 py-2 bg-gray-500 text-white rounded-md text-sm font-medium cursor-not-allowed" disabled>
-                                    已参与
-                                </button>
-                            ` : ''}
+                            ${actionHtml}
                         </div>
                     </div>
                 `;
 
-                // 绑定关闭按钮事件
                 modalContent.querySelectorAll('#closeModal').forEach(btn => {
                     btn.addEventListener('click', () => this.closeModal());
                 });
 
-                // 绑定参与按钮事件
                 const joinBtn = modalContent.querySelector('#joinActivity');
                 if (joinBtn) {
                     joinBtn.addEventListener('click', () => this.joinActivity(activityId));
                 }
+            }
 
-                modal.classList.remove('hidden');
+            async fetchActivityDetail(activityId, { force = false } = {}) {
+                const cacheKey = String(activityId);
+                if (!force && this.eventCache.has(cacheKey)) {
+                    return this.eventCache.get(cacheKey);
+                }
+
+                try {
+                    const response = await apiService.getEventDetail(activityId);
+                    if (response.code === 0 && response.data) {
+                        this.eventCache.set(cacheKey, response.data);
+                        return response.data;
+                    }
+                } catch (error) {
+                    console.error('Failed to fetch event detail:', error);
+                }
+
+                return null;
             }
 
             async joinActivity(activityId) {
                 try {
-                    const response = await apiService.joinActivity(activityId);
-                    
+                    const response = await apiService.joinEvent(activityId);
+
                     if (response.code === 0) {
-                        this.userActivities.add(activityId);
-                        Utils.showNotification('报名成功！', 'success');
+                        this.userActivities.add(String(activityId));
+                        this.eventCache.delete(String(activityId));
+                        Utils.showMessage('报名成功！', 'success');
                         this.closeModal();
-                        
-                        // 更新活动列表和统计
                         await this.loadActivities();
                     } else {
                         throw new Error(response.message || '报名失败');
                     }
                 } catch (error) {
                     console.error('Failed to join activity:', error);
-                    Utils.showNotification('报名失败，请稍后再试', 'error');
+                    const message = error?.data?.message || error?.message || '报名失败，请稍后再试';
+                    const type = /owner/i.test(message) ? 'info' : 'error';
+                    Utils.showMessage(message, type);
                 }
             }
 
             closeModal() {
                 document.getElementById('activityModal').classList.add('hidden');
+            }
+
+            openCreateActivityModal() {
+                if (!this.createActivityModal) return;
+                this.createActivityModal.classList.remove('hidden');
+                const titleInput = document.getElementById('createActivityTitle');
+                if (titleInput) {
+                    setTimeout(() => titleInput.focus(), 100);
+                }
+            }
+
+            closeCreateActivityModal({ reset = true } = {}) {
+                if (!this.createActivityModal) return;
+                this.createActivityModal.classList.add('hidden');
+                if (reset && this.createActivityForm) {
+                    this.createActivityForm.reset();
+                }
+            }
+
+            async handleCreateActivitySubmit(event) {
+                event.preventDefault();
+
+                if (!this.createActivityForm) {
+                    return;
+                }
+
+                if (!this.currentUserId) {
+                    Utils.showMessage('请先登录后再创建活动', 'warning');
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                const formData = new FormData(this.createActivityForm);
+
+                const title = (formData.get('title') || '').toString().trim();
+                const description = (formData.get('description') || '').toString().trim();
+                const location = (formData.get('location') || '').toString().trim();
+                const prizes = (formData.get('prizes') || '').toString().trim();
+                const startTimeValue = formData.get('startTime');
+                const endTimeValue = formData.get('endTime');
+                const signupDeadlineValue = formData.get('signupDeadline');
+                const maxParticipantsValue = formData.get('maxParticipants');
+                const status = (formData.get('status') || 'upcoming').toString();
+
+                if (!title) {
+                    Utils.showMessage('请输入活动标题', 'error');
+                    return;
+                }
+
+                if (!description) {
+                    Utils.showMessage('请输入活动描述', 'error');
+                    return;
+                }
+
+                const startTime = startTimeValue ? new Date(startTimeValue) : null;
+                const endTime = endTimeValue ? new Date(endTimeValue) : null;
+                const signupDeadline = signupDeadlineValue ? new Date(signupDeadlineValue) : null;
+
+                if (!startTime || Number.isNaN(startTime.getTime())) {
+                    Utils.showMessage('请选择有效的开始时间', 'error');
+                    return;
+                }
+
+                if (!endTime || Number.isNaN(endTime.getTime())) {
+                    Utils.showMessage('请选择有效的结束时间', 'error');
+                    return;
+                }
+
+                if (endTime <= startTime) {
+                    Utils.showMessage('结束时间必须晚于开始时间', 'error');
+                    return;
+                }
+
+                if (signupDeadline && (Number.isNaN(signupDeadline.getTime()) || signupDeadline > startTime)) {
+                    Utils.showMessage('报名截止时间需早于开始时间', 'error');
+                    return;
+                }
+
+                let maxParticipants = null;
+                if (maxParticipantsValue !== null && maxParticipantsValue !== undefined && maxParticipantsValue !== '') {
+                    maxParticipants = Number.parseInt(maxParticipantsValue, 10);
+                    if (Number.isNaN(maxParticipants) || maxParticipants <= 0) {
+                        Utils.showMessage('请填写有效的最大人数（正整数）', 'error');
+                        return;
+                    }
+                }
+
+                const payload = {
+                    title,
+                    description,
+                    location: location || null,
+                    prizes: prizes || null,
+                    startTime: startTime.toISOString(),
+                    endTime: endTime.toISOString(),
+                    signupDeadline: signupDeadline ? signupDeadline.toISOString() : null,
+                    maxParticipants,
+                    status
+                };
+
+                let isLoading = false;
+                if (this.submitCreateActivityButton) {
+                    Utils.loading.show(this.submitCreateActivityButton, '创建中...');
+                    isLoading = true;
+                }
+
+                try {
+                    const response = await apiService.createEvent(payload);
+
+                    if (response.code !== 0) {
+                        throw new Error(response.message || '创建活动失败，请稍后再试');
+                    }
+
+                    Utils.showMessage('活动创建成功！', 'success');
+                    this.closeCreateActivityModal();
+                    await this.loadActivities();
+                } catch (error) {
+                    const message = error?.data?.message || error?.message || '创建活动失败，请稍后再试';
+                    Utils.showMessage(message, 'error');
+                } finally {
+                    if (isLoading && this.submitCreateActivityButton) {
+                        Utils.loading.hide(this.submitCreateActivityButton);
+                    }
+                }
             }
 
             updatePagination() {
@@ -715,6 +1127,38 @@
                         <a href="register.html" class="bg-primary text-white px-4 py-2 rounded-md text-sm hover:bg-primary/90">注册</a>
                     </div>
                 `;
+            }
+
+            updateCreateActivityAccess() {
+                if (this.createActivityButton) {
+                    if (this.currentUserId) {
+                        this.createActivityButton.classList.remove('hidden');
+                    } else {
+                        this.createActivityButton.classList.add('hidden');
+                    }
+                }
+
+                if (this.joinedFilterCard) {
+                    this.joinedFilterCard.classList.toggle('filter-card-disabled', !this.currentUserId);
+                }
+
+                if (this.ownedFilterCard) {
+                    if (this.currentUserId) {
+                        this.ownedFilterCard.classList.remove('hidden');
+                        this.ownedFilterCard.classList.remove('filter-card-disabled');
+                    } else {
+                        const wasOwnedActive = this.statusFilter === 'owned';
+                        this.ownedFilterCard.classList.add('hidden');
+                        this.ownedFilterCard.classList.add('filter-card-disabled');
+                        if (wasOwnedActive) {
+                            this.statusFilter = 'all';
+                            this.filterAndDisplayActivities();
+                            return;
+                        }
+                    }
+                }
+
+                this.updateActiveFilterCards();
             }
 
             showError(message) {

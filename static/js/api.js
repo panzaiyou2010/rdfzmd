@@ -292,18 +292,52 @@ class ApiService {
     }
 
     // 获取活动列表
-    async getActivities(page = 1, pageSize = 10, status = null, search = null) {
-        const queryParams = { page, pageSize };
-        if (status) queryParams.status = status;
+    async getActivities(
+        page = 1,
+        pageSize = 10,
+        status = null,
+        search = null,
+        { categoryId = null, ownerId = null, sortField = null, sortOrder = null } = {}
+    ) {
+        const queryParams = { page, limit: pageSize };
+        if (status && status !== 'all') queryParams.status = status;
         if (search) queryParams.search = search;
-        return this.get(CONFIG.ENDPOINTS.ACTIVITIES, { queryParams });
+        if (categoryId) queryParams.categoryId = categoryId;
+        if (ownerId) queryParams.ownerId = ownerId;
+        if (sortField) queryParams.sortField = sortField;
+        if (sortOrder) queryParams.sortOrder = sortOrder;
+        return this.get(CONFIG.ENDPOINTS.EVENTS, { queryParams });
     }
 
-    // 报名活动
-    async registerActivity(activityId) {
-        return this.post(CONFIG.ENDPOINTS.ACTIVITY_REGISTER, null, {
-            urlParams: { id: activityId }
+    async getEventDetail(eventId) {
+        return this.get(CONFIG.ENDPOINTS.EVENT_DETAIL, {
+            urlParams: { id: eventId }
         });
+    }
+
+    async joinEvent(eventId) {
+        return this.post(CONFIG.ENDPOINTS.EVENT_JOIN, null, {
+            urlParams: { id: eventId }
+        });
+    }
+
+    async leaveEvent(eventId) {
+        return this.post(CONFIG.ENDPOINTS.EVENT_LEAVE, null, {
+            urlParams: { id: eventId }
+        });
+    }
+
+    async getEventCategories() {
+        return this.get(CONFIG.ENDPOINTS.EVENT_CATEGORIES);
+    }
+
+    async createEvent(eventData) {
+        return this.post(CONFIG.ENDPOINTS.EVENTS, eventData);
+    }
+
+    // backward compatibility helpers
+    async registerActivity(activityId) {
+        return this.joinEvent(activityId);
     }
 }
 

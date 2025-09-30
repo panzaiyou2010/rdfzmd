@@ -1,117 +1,262 @@
-from fastapi import APIRouter, HTTPException, Query
-from datetime import datetime, timedelta, timezone
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 
-router = APIRouter(prefix="/api/v1/activities", tags=["activities"])
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from ...api.deps import get_current_user
+from ...core.database import get_db
+from ...schemas.event import (
+    EventBase,
+    EventCreate,
+    EventDetail,
+    EventOrganizer,
+    EventParticipantDetail,
+    EventParticipantUser,
+    EventUpdate,
+    EventCategoryBase,
+)
+from ...schemas.response import ApiResponse, Pagination
+from ...services.event_service import event_service
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc)
-
-
-def _iso(dt: datetime) -> str:
-    return dt.isoformat()
-
-
-_base_now = _now()
-
-_ACTIVITIES: List[Dict[str, Any]] = [
-    {
-        "id": 1,
-        "title": "建筑大赛：未来城市",
-        "description": "发挥你的创造力，设计一个富有未来感的城市建筑群。",
-        "location": "线上 Creative 服务器",
-        "startTime": _iso(_base_now + timedelta(hours=6)),
-        "endTime": _iso(_base_now + timedelta(hours=12)),
-        "maxParticipants": 50,
-        "currentParticipants": 18,
-        "participantCount": 18,
-        "points": 150,
-        "image": "https://picsum.photos/seed/activity1/600/300",
-    },
-    {
-        "id": 2,
-        "title": "PvP 挑战赛",
-        "description": "组建你的最佳阵容，参加紧张刺激的 PvP 对战。",
-        "location": "线下活动室 A3 / 线上直播",
-        "startTime": _iso(_base_now - timedelta(hours=1)),
-        "endTime": _iso(_base_now + timedelta(hours=2)),
-        "maxParticipants": 32,
-        "currentParticipants": 28,
-        "participantCount": 28,
-        "points": 200,
-        "image": "https://picsum.photos/seed/activity2/600/300",
-    },
-    {
-        "id": 3,
-        "title": "服务器生存周挑战",
-        "description": "一周限时活动，完成指定任务即可领取限定称号与奖励。",
-        "location": "生存服务器主世界",
-        "startTime": _iso(_base_now - timedelta(days=5)),
-        "endTime": _iso(_base_now - timedelta(days=2)),
-        "maxParticipants": 999,
-        "currentParticipants": 240,
-        "participantCount": 240,
-        "points": 120,
-        "image": "https://picsum.photos/seed/activity3/600/300",
-    },
-]
+router = APIRouter(prefix="/events", tags=["events"])
 
 
-def _calc_status(activity: Dict[str, Any]) -> str:
-    now = _now()
-    start = datetime.fromisoformat(activity["startTime"])
-    end = datetime.fromisoformat(activity["endTime"])
-    if end < now:
-        return "ended"
-    if start > now:
-        return "upcoming"
-    return "ongoing"
+def _serialize_organizer(user) -> EventOrganizer | None:
+    if not user:
+        return None
+    return EventOrganizer(
+        id=user.id,
+        username=user.username,
+        nickname=getattr(user, "nickname", None),
+        avatar=getattr(user, "avatar", None),
+    )
 
 
-@router.get("", summary="活动列表")
-async def list_activities(
+def _serialize_participant(participant) -> EventParticipantDetail:
+    user = participant.user
+    user_payload = None
+    if user:
+        user_payload = EventParticipantUser(
+            id=user.id,
+            username=user.username,
+            nickname=getattr(user, "nickname", None),
+            avatar=getattr(user, "avatar", None),
+        )
+    return EventParticipantDetail(
+        id=participant.id,
+        user_id=participant.user_id,
+        joined_at=participant.joined_at,
+        user=user_payload,
+    )
+
+
+def _serialize_event(event, participant_count: int | None = None) -> EventBase:
+    count = participant_count if participant_count is not None else len(event.participants or [])
+    return EventBase(
+        id=event.id,
+        title=event.title,
+        description=event.description,
+        location=event.location,
+        start_time=event.start_time,
+        end_time=event.end_time,
+        signup_deadline=event.signup_deadline,
+        max_participants=event.max_participants,
+        status=event.status,
+        featured_image=event.featured_image,
+        rules=event.rules,
+        prizes=event.prizes,
+        is_featured=event.is_featured,
+        views=event.views,
+        participant_count=count,
+        category_id=event.category_id,
+        owner_id=event.owner_id,
+        organizer=_serialize_organizer(event.owner),
+        created_at=event.created_at,
+        updated_at=event.updated_at,
+    )
+
+
+def _serialize_event_detail(event) -> EventDetail:
+    participants = [_serialize_participant(p) for p in (event.participants or [])]
+    base = _serialize_event(event, participant_count=len(participants))
+    return EventDetail(
+        **base.model_dump(),
+        participants=participants,
+    )
+
+
+async def _ensure_owner_or_admin(event, current_user) -> None:
+    if current_user.id == event.owner_id:
+        return
+    if current_user.role in {"admin", "super_admin"}:
+        return
+    raise HTTPException(status_code=403, detail="Not enough permissions")
+
+
+@router.get("/categories", response_model=ApiResponse[List[EventCategoryBase]])
+async def list_event_categories(db: AsyncSession = Depends(get_db)):
+    categories = await event_service.list_categories(db)
+    payload = [EventCategoryBase.model_validate(cat) for cat in categories]
+    return {"code": 0, "message": "OK", "data": payload}
+
+
+@router.get("", response_model=ApiResponse[Dict[str, Any]])
+async def list_events(
     page: int = Query(1, ge=1),
-    page_size: int = Query(10, ge=1, le=50, alias="pageSize"),
+    limit: int = Query(10, ge=1, le=100),
     status: str | None = Query(None),
     search: str | None = Query(None),
+    category_id: str | None = Query(None, alias="categoryId"),
+    owner_id: str | None = Query(None, alias="ownerId"),
+    sort_field: str = Query("start_time", alias="sortField"),
+    sort_order: str = Query("asc", alias="sortOrder"),
+    db: AsyncSession = Depends(get_db),
 ):
-    items = []
-    for activity in _ACTIVITIES:
-        computed_status = _calc_status(activity)
-        if status and status.lower() not in {computed_status, "all"}:
-            continue
-        if search:
-            keyword = search.lower()
-            if keyword not in activity["title"].lower() and keyword not in activity["description"].lower():
-                continue
-        data = dict(activity)
-        data["participantCount"] = data.get("participantCount", data.get("currentParticipants", 0))
-        data.setdefault("currentParticipants", data.get("participantCount", 0))
-        items.append(data)
+    events, total = await event_service.list_events(
+        db,
+        page=page,
+        limit=limit,
+        status=status,
+        search=search,
+        category_id=category_id,
+        owner_id=owner_id,
+        sort_field=sort_field,
+        sort_order=sort_order,
+    )
 
-    total = len(items)
-    start_idx = (page - 1) * page_size
-    end_idx = start_idx + page_size
-    paginated = items[start_idx:end_idx]
+    items = [_serialize_event(event) for event in events]
+    total_pages = (total + limit - 1) // limit if total else 0
+    pagination = Pagination(page=page, limit=limit, total=total, total_pages=total_pages)
 
     return {
         "code": 0,
         "message": "OK",
         "data": {
-            "list": paginated,
-            "pagination": {
-                "page": page,
-                "pageSize": page_size,
-                "total": total,
-                "totalPages": (total + page_size - 1) // page_size,
-            },
+            "items": items,
+            "pagination": pagination,
         },
     }
 
 
-@router.post("/{activity_id}/register", summary="报名活动")
-async def register_activity(activity_id: int):
-    if not any(act["id"] == activity_id for act in _ACTIVITIES):
-        raise HTTPException(status_code=404, detail="Activity not found")
-    return {"code": 0, "message": "报名成功", "data": {"activityId": activity_id}}
+@router.get("/{event_id}", response_model=ApiResponse[EventDetail])
+async def get_event_detail(
+    event_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    event = await event_service.get_event(db, event_id)
+    await event_service.increment_views(db, event)
+    # refresh participants after increment
+    event = await event_service.get_event(db, event_id)
+    detail = _serialize_event_detail(event)
+    return {"code": 0, "message": "OK", "data": detail}
+
+
+@router.post("", response_model=ApiResponse[EventDetail], status_code=201)
+async def create_event(
+    payload: EventCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.create_event(
+        db,
+        owner_id=current_user.id,
+        title=payload.title,
+        description=payload.description,
+        location=payload.location,
+        start_time=payload.start_time,
+        end_time=payload.end_time,
+        signup_deadline=payload.signup_deadline,
+        max_participants=payload.max_participants,
+        category_id=payload.category_id,
+        featured_image=payload.featured_image,
+        rules=payload.rules,
+        prizes=payload.prizes,
+        status_value=payload.status,
+        is_featured=payload.is_featured,
+    )
+    # reload to include participants + relations
+    event = await event_service.get_event(db, event.id)
+    detail = _serialize_event_detail(event)
+    return {"code": 0, "message": "Created", "data": detail}
+
+
+@router.put("/{event_id}", response_model=ApiResponse[EventDetail])
+async def update_event(
+    event_id: str,
+    payload: EventUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.get_event(db, event_id)
+    await _ensure_owner_or_admin(event, current_user)
+
+    updated = await event_service.update_event(
+        db,
+        event,
+        title=payload.title,
+        description=payload.description,
+        location=payload.location,
+        start_time=payload.start_time,
+        end_time=payload.end_time,
+        signup_deadline=payload.signup_deadline,
+        max_participants=payload.max_participants,
+        category_id=payload.category_id,
+        featured_image=payload.featured_image,
+        rules=payload.rules,
+        prizes=payload.prizes,
+        status_value=payload.status,
+        is_featured=payload.is_featured,
+    )
+    # commit already done, reload for relations
+    updated = await event_service.get_event(db, updated.id)
+    detail = _serialize_event_detail(updated)
+    return {"code": 0, "message": "OK", "data": detail}
+
+
+@router.delete("/{event_id}", response_model=ApiResponse[None])
+async def delete_event(
+    event_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.get_event(db, event_id)
+    await _ensure_owner_or_admin(event, current_user)
+    await event_service.delete_event(db, event)
+    return {"code": 0, "message": "Deleted", "data": None}
+
+
+@router.post("/{event_id}/join", response_model=ApiResponse[Dict[str, Any]])
+async def join_event(
+    event_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.get_event(db, event_id)
+    participant = await event_service.join_event(db, event, current_user.id)
+    participants = await event_service.list_participants(db, event_id)
+    return {
+        "code": 0,
+        "message": "OK",
+        "data": {
+            "participantId": participant.id,
+            "participantCount": len(participants),
+        },
+    }
+
+
+@router.post("/{event_id}/leave", response_model=ApiResponse[Dict[str, Any]])
+async def leave_event(
+    event_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.get_event(db, event_id)
+    await event_service.leave_event(db, event, current_user.id)
+    participants = await event_service.list_participants(db, event_id)
+    return {
+        "code": 0,
+        "message": "OK",
+        "data": {
+            "participantCount": len(participants),
+        },
+    }

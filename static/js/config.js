@@ -58,8 +58,14 @@ const CONFIG = {
     USER_STATS: '/users/stats',
         
         // 活动相关
-        ACTIVITIES: '/api/v1/activities',
-        ACTIVITY_REGISTER: '/api/v1/activities/:id/register',
+    EVENTS: '/events',
+    EVENT_DETAIL: '/events/:id',
+    EVENT_JOIN: '/events/:id/join',
+    EVENT_LEAVE: '/events/:id/leave',
+    EVENT_CATEGORIES: '/events/categories',
+    // legacy aliases for backward compatibility
+    ACTIVITIES: '/events',
+    ACTIVITY_REGISTER: '/events/:id/join',
         
         // 积分相关
         POINTS: '/api/v1/points',
