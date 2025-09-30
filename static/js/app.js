@@ -81,27 +81,42 @@ class App {
         const loggedInSection = document.getElementById('loggedIn');
         const mobileUserSection = document.getElementById('mobileUserSection');
 
+        const DISPLAY_CLASS_NAMES = ['flex', 'inline-flex', 'grid', 'inline-grid', 'block', 'inline-block'];
+
+        const getDisplayClasses = (element) => {
+            return Array.from(element.classList).filter(cls => {
+                const baseClass = cls.split(':').pop();
+                return DISPLAY_CLASS_NAMES.includes(baseClass);
+            });
+        };
+
         const showSection = (section, visible) => {
             if (!section) return;
+
+            const currentDisplayClasses = getDisplayClasses(section);
+
             if (visible) {
                 section.classList.remove('hidden');
-                if (section.dataset.displayClass) {
-                    section.classList.add(section.dataset.displayClass);
-                } else if (!section.classList.contains('flex') && !section.classList.contains('inline-flex') && !section.classList.contains('grid')) {
+
+                const stored = section.dataset.displayClasses;
+                if (stored) {
+                    stored.split(' ').forEach(cls => {
+                        if (cls) {
+                            section.classList.add(cls);
+                        }
+                    });
+                } else if (currentDisplayClasses.length > 0) {
+                    currentDisplayClasses.forEach(cls => section.classList.add(cls));
+                } else {
                     section.classList.add('flex');
                 }
             } else {
-                if (!section.dataset.displayClass) {
-                    const displayClass = ['flex', 'inline-flex', 'grid', 'inline-grid', 'block', 'inline-block']
-                        .find(cls => section.classList.contains(cls));
-                    if (displayClass) {
-                        section.dataset.displayClass = displayClass;
-                    }
+                if (!section.dataset.displayClasses && currentDisplayClasses.length > 0) {
+                    section.dataset.displayClasses = currentDisplayClasses.join(' ');
                 }
+
                 section.classList.add('hidden');
-                ['flex', 'inline-flex', 'grid', 'inline-grid', 'block', 'inline-block'].forEach(cls => {
-                    section.classList.remove(cls);
-                });
+                currentDisplayClasses.forEach(cls => section.classList.remove(cls));
             }
         };
 
