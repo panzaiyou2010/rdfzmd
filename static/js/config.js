@@ -1,9 +1,38 @@
 // 应用配置文件
+const ROOT_PATH = '/rdfz-md-server';
+
+const ensureRootPath = (base) => {
+    const normalized = base.replace(/\/?$/, '');
+    return normalized.endsWith(ROOT_PATH)
+        ? normalized
+        : `${normalized}${ROOT_PATH}`;
+};
+
 const DEFAULT_API_BASE_URL = (() => {
-    if (typeof window !== 'undefined' && window.location) {
-        return `${window.location.origin}/rdfz-md-server`;
+    if (typeof window !== 'undefined') {
+        try {
+            const override = localStorage.getItem('rdfzApiBaseUrl');
+            if (override) {
+                return ensureRootPath(override);
+            }
+        } catch (err) {
+            console.warn('[CONFIG] 读取自定义 API 基地址失败:', err);
+        }
+
+        if (window.__RDFZ_API_BASE__) {
+            return ensureRootPath(String(window.__RDFZ_API_BASE__));
+        }
+
+        if (window.location) {
+            const { origin, protocol } = window.location;
+            const isFileProtocol = protocol === 'file:';
+            const isInvalidOrigin = !origin || origin === 'null';
+            const fallbackOrigin = 'http://127.0.0.1:8000';
+            const baseOrigin = (isFileProtocol || isInvalidOrigin) ? fallbackOrigin : origin;
+            return ensureRootPath(baseOrigin);
+        }
     }
-    return 'http://36.111.150.146:8888/rdfz-md-server';
+    return ensureRootPath('http://36.111.150.146:8888');
 })();
 
 const CONFIG = {
@@ -23,6 +52,7 @@ const CONFIG = {
         // 用户相关
         USERS: '/users',
         USER_ME: '/users/me',
+    USER_PROFILE: '/users/me/profile',
         USER_BY_ID: '/users/:id',
         UPDATE_PASSWORD: '/users/me/password',
     USER_STATS: '/users/stats',

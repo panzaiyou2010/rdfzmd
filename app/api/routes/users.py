@@ -1,10 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from sqlalchemy.ext.asyncio import AsyncSession
 from ...core.database import get_db
 from ...api.deps import get_current_user, get_current_admin
 from ...services.user_service import user_service
 from ...services.points_service import points_service  # 新增
-from ...schemas.user import UserBase, UserUpdate, PasswordChange, UserStats, UserRoleUpdate, UserStatusUpdate
+from ...schemas.user import (
+    UserBase,
+    UserUpdate,
+    PasswordChange,
+    UserStats,
+    UserRoleUpdate,
+    UserStatusUpdate,
+    UserProfileDetail,
+    UserProfileStats,
+    UserActivity,
+)
 from ...schemas.response import ApiResponse
 from ...schemas.points import PointsBalanceResponse  # 新增
 
@@ -97,6 +107,46 @@ async def get_me(current_user=Depends(get_current_user)):
     return {"code": 0, "message": "OK", "data": UserBase.model_validate(current_user)}
 
 
+@router.get("/me/profile", response_model=ApiResponse[UserProfileDetail])
+async def get_my_profile(
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    summary = await points_service.get_summary(db, current_user.id)
+    recent_records = await points_service.get_recent_records(db, current_user.id, limit=20)
+
+    activities = []
+    for record in recent_records:
+        status = "completed" if record.amount >= 0 else "spent"
+        activity = UserActivity(
+            id=str(record.id),
+            type=record.type,
+            title=record.description or record.type,
+            description=record.description,
+            status=status,
+            points=record.amount,
+            joined_at=record.created_at,
+        )
+        activities.append(activity)
+
+    stats = UserProfileStats(
+        balance=summary["balance"],
+        total_points=summary["total_points"],
+        total_earned_points=summary["total_earned_points"],
+        total_spent_points=summary["total_spent_points"],
+        total_activities=summary["total_activities"],
+        completed_activities=summary["completed_activities"],
+    )
+
+    profile = UserProfileDetail(
+        user=UserBase.model_validate(current_user),
+        stats=stats,
+        activities=activities,
+    )
+
+    return {"code": 0, "message": "OK", "data": profile}
+
+
 @router.put("/me", response_model=ApiResponse[UserBase])
 async def update_me(data: UserUpdate, db: AsyncSession = Depends(get_db), current_user=Depends(get_current_user)):
     user = await user_service.update(db, current_user, data)
@@ -117,24 +167,37 @@ async def change_password(data: PasswordChange, db: AsyncSession = Depends(get_d
 
 @router.put("/{user_id}/role", response_model=ApiResponse[UserBase])
 async def update_user_role(
-    user_id: str, 
-    data: UserRoleUpdate, 
-    db: AsyncSession = Depends(get_db), 
+    user_id: str,
+    data: UserRoleUpdate | None = Body(default=None),
+    role: str | None = Query(None, description="新角色，可通过请求体或查询参数提供"),
+    db: AsyncSession = Depends(get_db),
     current_admin=Depends(get_current_admin)
 ):
     """更新用户角色（超级管理员可添加管理员）"""
-    user = await user_service.update_user_role(db, user_id, data.role, current_admin.role)
+    target_role = (data.role if data and data.role else role)
+    if not target_role:
+        raise HTTPException(status_code=422, detail="role is required")
+
+    user = await user_service.update_user_role(db, user_id, target_role, current_admin.role)
     return {"code": 0, "message": "OK", "data": UserBase.model_validate(user)}
+
 
 @router.put("/{user_id}/status", response_model=ApiResponse[UserBase])
 async def update_user_status(
-    user_id: str, 
-    data: UserStatusUpdate, 
-    db: AsyncSession = Depends(get_db), 
+    user_id: str,
+    data: UserStatusUpdate | None = Body(default=None),
+    is_active: bool | None = Query(None, description="用户是否启用"),
+    db: AsyncSession = Depends(get_db),
     current_admin=Depends(get_current_admin)
 ):
     """更新用户启用状态（管理员可禁用普通成员）"""
-    user = await user_service.update_user_status(db, user_id, data.is_active, current_admin.role)
+    target_active = (
+        data.is_active if data is not None and data.is_active is not None else is_active
+    )
+    if target_active is None:
+        raise HTTPException(status_code=422, detail="isActive is required")
+
+    user = await user_service.update_user_status(db, user_id, target_active, current_admin.role)
     return {"code": 0, "message": "OK", "data": UserBase.model_validate(user)}
 
 @router.get("/{user_id}", response_model=ApiResponse[UserBase])

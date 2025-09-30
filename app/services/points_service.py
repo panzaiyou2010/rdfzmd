@@ -56,6 +56,21 @@ class PointsService:
             limit=limit,
             total_pages=total_pages
         )
+
+    async def get_recent_records(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        limit: int = 10,
+        type: Optional[str] = None
+    ) -> list[PointsRecordSchema]:
+        """获取最近的积分记录列表。"""
+        records = await points_repository.get_recent_records(db, user_id, limit, type)
+        return [PointsRecordSchema.model_validate(record) for record in records]
+
+    async def get_summary(self, db: AsyncSession, user_id: str) -> dict[str, int]:
+        """获取积分相关统计数据。"""
+        return await points_repository.get_summary(db, user_id)
     
     async def signin_reward(self, db: AsyncSession, user_id: str) -> PointsRecordSchema:
         """签到奖励"""

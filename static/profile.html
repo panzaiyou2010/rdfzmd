@@ -285,6 +285,46 @@
         </div>
     </div>
 
+    <!-- 修改密码模态框 -->
+    <div id="changePasswordModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-24 mx-auto p-5 border w-11/12 max-w-md shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <div class="flex items-center justify-between pb-3">
+                    <h3 class="text-lg font-medium text-gray-900">修改密码</h3>
+                    <button id="closeChangePasswordModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                <form id="changePasswordForm" class="space-y-4">
+                    <div>
+                        <label for="currentPassword" class="block text-sm font-medium text-gray-700">当前密码</label>
+                        <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required
+                               class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
+                    </div>
+                    <div>
+                        <label for="newPassword" class="block text-sm font-medium text-gray-700">新密码</label>
+                        <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" required
+                               class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
+                        <p class="mt-1 text-xs text-gray-500">至少6位，需包含字母和数字组合。</p>
+                    </div>
+                    <div>
+                        <label for="confirmNewPassword" class="block text-sm font-medium text-gray-700">确认新密码</label>
+                        <input type="password" id="confirmNewPassword" name="confirmNewPassword" autocomplete="new-password" required
+                               class="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary">
+                    </div>
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" id="cancelChangePassword" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            取消
+                        </button>
+                        <button type="submit" id="submitChangePassword" class="px-4 py-2 bg-primary text-white rounded-md text-sm font-medium hover:bg-primary/90">
+                            确认修改
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- JavaScript -->
     <script src="js/config.js"></script>
     <script src="js/utils.js"></script>
@@ -293,6 +333,7 @@
         class ProfilePage {
             constructor() {
                 this.currentUser = null;
+                this.profileStats = null;
                 this.userActivities = [];
                 this.init();
             }
@@ -344,10 +385,43 @@
                 });
 
                 // 快捷操作
-                document.getElementById('changePasswordButton').addEventListener('click', () => {
-                    // 这里可以实现修改密码功能
-                    Utils.showNotification('修改密码功能暂未实现', 'info');
-                });
+                const changePasswordButton = document.getElementById('changePasswordButton');
+                if (changePasswordButton) {
+                    changePasswordButton.addEventListener('click', () => {
+                        this.openChangePasswordModal();
+                    });
+                }
+
+                const closeChangePasswordModal = document.getElementById('closeChangePasswordModal');
+                if (closeChangePasswordModal) {
+                    closeChangePasswordModal.addEventListener('click', () => {
+                        this.closeChangePasswordModal();
+                    });
+                }
+
+                const cancelChangePassword = document.getElementById('cancelChangePassword');
+                if (cancelChangePassword) {
+                    cancelChangePassword.addEventListener('click', () => {
+                        this.closeChangePasswordModal();
+                    });
+                }
+
+                const changePasswordModal = document.getElementById('changePasswordModal');
+                if (changePasswordModal) {
+                    changePasswordModal.addEventListener('click', (e) => {
+                        if (e.target.id === 'changePasswordModal') {
+                            this.closeChangePasswordModal();
+                        }
+                    });
+                }
+
+                const changePasswordForm = document.getElementById('changePasswordForm');
+                if (changePasswordForm) {
+                    changePasswordForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        this.changePassword();
+                    });
+                }
 
                 document.getElementById('downloadDataButton').addEventListener('click', () => {
                     this.downloadUserData();
@@ -360,30 +434,30 @@
 
             async loadUserProfile() {
                 try {
-                    Utils.showLoading();
-                    
-                    // 获取当前用户信息
-                    const userResponse = await apiService.getCurrentUser();
-                    if (userResponse.code !== 0) {
-                        throw new Error(userResponse.message || '获取用户信息失败');
+                    // 获取当前用户详情信息
+                    const profileResponse = await apiService.getUserProfile();
+                    if (profileResponse.code !== 0) {
+                        throw new Error(profileResponse.message || '获取用户信息失败');
                     }
-                    
-                    this.currentUser = userResponse.data;
+
+                    const { user, stats, activities } = profileResponse.data;
+                    this.currentUser = user;
+                    this.profileStats = stats;
+                    this.userActivities = Array.isArray(activities) ? activities : [];
+
                     this.displayUserProfile();
-                    
-                    // 加载用户活动
-                    await this.loadUserActivities();
-                    
+                    this.displayUserActivities();
+                    this.updateNavigation();
+
                 } catch (error) {
                     console.error('Failed to load profile:', error);
-                    Utils.showNotification('加载个人信息失败，请稍后再试', 'error');
-                } finally {
-                    Utils.hideLoading();
+                    Utils.showMessage('加载个人信息失败，请稍后再试', 'error');
                 }
             }
 
             displayUserProfile() {
                 const user = this.currentUser;
+                const stats = this.profileStats || {};
                 
                 // 头像和基本信息
                 const avatar = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=16A34A&color=fff`;
@@ -416,48 +490,18 @@
                 document.getElementById('profileBio').textContent = user.bio || '暂无个人简介';
 
                 // 统计信息
-                document.getElementById('totalPoints').textContent = user.totalPoints || 0;
+                const balance = stats.balance ?? stats.totalPoints ?? 0;
+                document.getElementById('totalPoints').textContent = balance;
                 document.getElementById('registerDate').textContent = Utils.formatDate(user.createdAt, 'YYYY-MM-DD');
                 document.getElementById('lastLogin').textContent = user.lastLoginAt 
                     ? Utils.formatRelativeTime(user.lastLoginAt) 
                     : '从未';
-            }
 
-            async loadUserActivities() {
-                try {
-                    // 这里应该调用获取用户活动的API
-                    // 暂时使用模拟数据
-                    const activities = [
-                        {
-                            id: 1,
-                            title: '编程竞赛',
-                            status: 'completed',
-                            points: 50,
-                            joinedAt: '2024-01-15T10:00:00Z'
-                        },
-                        {
-                            id: 2,
-                            title: '技术分享会',
-                            status: 'joined',
-                            points: 0,
-                            joinedAt: '2024-01-20T14:30:00Z'
-                        }
-                    ];
-                    
-                    this.userActivities = activities;
-                    this.displayUserActivities();
-                    
-                    // 更新统计信息
-                    const totalActivities = activities.length;
-                    const completedActivities = activities.filter(a => a.status === 'completed').length;
-                    
-                    document.getElementById('totalActivities').textContent = totalActivities;
-                    document.getElementById('completedActivities').textContent = completedActivities;
-                    
-                } catch (error) {
-                    console.error('Failed to load user activities:', error);
-                    this.displayActivitiesError();
-                }
+                const totalActivities = stats.totalActivities ?? this.userActivities.length ?? 0;
+                const completedActivities = stats.completedActivities ?? this.userActivities.filter(a => (a.points || 0) > 0).length;
+
+                document.getElementById('totalActivities').textContent = totalActivities;
+                document.getElementById('completedActivities').textContent = completedActivities;
             }
 
             displayUserActivities() {
@@ -473,34 +517,39 @@
                     return;
                 }
 
-                container.innerHTML = this.userActivities.map(activity => `
-                    <div class="border border-gray-200 rounded-lg p-4 mb-4 hover:shadow-sm transition-shadow">
-                        <div class="flex items-center justify-between">
-                            <div class="flex-1">
-                                <h4 class="text-sm font-medium text-gray-900">${activity.title}</h4>
-                                <p class="text-xs text-gray-500 mt-1">
-                                    参与时间：${Utils.formatDate(activity.joinedAt, 'YYYY-MM-DD HH:mm')}
-                                </p>
-                            </div>
-                            <div class="text-right">
-                                <span class="badge ${activity.status === 'completed' ? 'badge-success' : 'badge-info'}">
-                                    ${activity.status === 'completed' ? '已完成' : '进行中'}
-                                </span>
-                                ${activity.points > 0 ? `<div class="text-xs text-primary mt-1">+${activity.points} 积分</div>` : ''}
+                const statusMap = {
+                    completed: { label: '已完成', badge: 'badge-success' },
+                    spent: { label: '已扣除', badge: 'badge-secondary' },
+                    joined: { label: '进行中', badge: 'badge-info' }
+                };
+
+                container.innerHTML = this.userActivities.map(activity => {
+                    const status = statusMap[activity.status] || statusMap.joined;
+                    const points = Number(activity.points) || 0;
+                    const pointsText = points === 0
+                        ? ''
+                        : `<div class="text-xs ${points > 0 ? 'text-green-600' : 'text-red-500'} mt-1">${points > 0 ? '+' : ''}${points} 积分</div>`;
+                    const timeText = activity.joinedAt || activity.createdAt;
+                    const description = activity.description || '';
+
+                    return `
+                        <div class="border border-gray-200 rounded-lg p-4 mb-4 hover:shadow-sm transition-shadow">
+                            <div class="flex items-center justify-between">
+                                <div class="flex-1 pr-4">
+                                    <h4 class="text-sm font-medium text-gray-900">${activity.title || activity.type || '积分记录'}</h4>
+                                    <p class="text-xs text-gray-500 mt-1">
+                                        发生时间：${Utils.formatDate(timeText, 'YYYY-MM-DD HH:mm')}
+                                    </p>
+                                    ${description ? `<p class="text-xs text-gray-500 mt-2 leading-snug">${description}</p>` : ''}
+                                </div>
+                                <div class="text-right">
+                                    <span class="badge ${status.badge}">${status.label}</span>
+                                    ${pointsText}
+                                </div>
                             </div>
                         </div>
-                    </div>
-                `).join('');
-            }
-
-            displayActivitiesError() {
-                const container = document.getElementById('userActivities');
-                container.innerHTML = `
-                    <div class="text-center py-8">
-                        <i class="fa fa-exclamation-triangle text-4xl text-red-400 mb-4"></i>
-                        <p class="text-gray-500">加载活动记录失败</p>
-                    </div>
-                `;
+                    `;
+                }).join('');
             }
 
             openEditModal() {
@@ -520,6 +569,23 @@
                 document.getElementById('editProfileModal').classList.add('hidden');
             }
 
+            openChangePasswordModal() {
+                this.resetChangePasswordForm();
+                document.getElementById('changePasswordModal').classList.remove('hidden');
+            }
+
+            closeChangePasswordModal() {
+                document.getElementById('changePasswordModal').classList.add('hidden');
+                this.resetChangePasswordForm();
+            }
+
+            resetChangePasswordForm() {
+                const form = document.getElementById('changePasswordForm');
+                if (form) {
+                    form.reset();
+                }
+            }
+
             async updateProfile() {
                 try {
                     const formData = new FormData(document.getElementById('editProfileForm'));
@@ -531,19 +597,28 @@
                         bio: formData.get('bio')
                     };
 
-                    const response = await apiService.updateUser(this.currentUser.id, updateData);
+                    const sanitizedData = Object.entries(updateData).reduce((acc, [key, value]) => {
+                        if (typeof value === 'string') {
+                            const trimmed = value.trim();
+                            acc[key] = trimmed === '' ? null : trimmed;
+                        } else {
+                            acc[key] = value;
+                        }
+                        return acc;
+                    }, {});
+
+                    const response = await apiService.updateUser(this.currentUser.id, sanitizedData);
                     
                     if (response.code === 0) {
-                        this.currentUser = { ...this.currentUser, ...updateData };
-                        this.displayUserProfile();
                         this.closeEditModal();
-                        Utils.showNotification('个人资料更新成功', 'success');
+                        await this.loadUserProfile();
+                        Utils.showMessage('个人资料更新成功', 'success');
                     } else {
                         throw new Error(response.message || '更新失败');
                     }
                 } catch (error) {
                     console.error('Failed to update profile:', error);
-                    Utils.showNotification('更新个人资料失败，请稍后再试', 'error');
+                    Utils.showMessage('更新个人资料失败，请稍后再试', 'error');
                 }
             }
 
@@ -551,6 +626,7 @@
                 try {
                     const userData = {
                         profile: this.currentUser,
+                        stats: this.profileStats,
                         activities: this.userActivities,
                         exportDate: new Date().toISOString()
                     };
@@ -567,10 +643,10 @@
                     document.body.removeChild(a);
                     URL.revokeObjectURL(url);
                     
-                    Utils.showNotification('数据导出成功', 'success');
+                    Utils.showMessage('数据导出成功', 'success');
                 } catch (error) {
                     console.error('Failed to download data:', error);
-                    Utils.showNotification('数据导出失败', 'error');
+                    Utils.showMessage('数据导出失败', 'error');
                 }
             }
 
@@ -604,6 +680,65 @@
                     document.getElementById('navLogoutButton').addEventListener('click', () => {
                         this.logout();
                     });
+                }
+            }
+
+            async changePassword() {
+                const currentPasswordInput = document.getElementById('currentPassword');
+                const newPasswordInput = document.getElementById('newPassword');
+                const confirmPasswordInput = document.getElementById('confirmNewPassword');
+                const submitButton = document.getElementById('submitChangePassword');
+
+                if (!currentPasswordInput || !newPasswordInput || !confirmPasswordInput || !submitButton) {
+                    Utils.showMessage('页面初始化失败，请刷新后重试', 'error');
+                    return;
+                }
+
+                const currentPassword = currentPasswordInput.value.trim();
+                const newPassword = newPasswordInput.value.trim();
+                const confirmPassword = confirmPasswordInput.value.trim();
+
+                if (!currentPassword || !newPassword || !confirmPassword) {
+                    Utils.showMessage('请填写所有字段', 'info');
+                    return;
+                }
+
+                if (newPassword !== confirmPassword) {
+                    Utils.showMessage('两次输入的新密码不一致', 'error');
+                    return;
+                }
+
+                const validateResult = Utils.validatePassword(newPassword);
+                if (!validateResult.isValid) {
+                    Utils.showMessage(validateResult.message || '新密码不符合要求', 'error');
+                    return;
+                }
+
+                try {
+                    Utils.loading.show(submitButton, '提交中...');
+                    const response = await apiService.updatePassword({
+                        currentPassword,
+                        newPassword
+                    });
+
+                    if (response.code === 0) {
+                        this.closeChangePasswordModal();
+                        Utils.showMessage('密码修改成功', 'success');
+                        return;
+                    }
+
+                    throw new Error(response.message || '修改密码失败');
+                } catch (error) {
+                    console.error('Failed to change password:', error);
+                    let errorMessage = '修改密码失败，请稍后再试';
+                    if (error?.data?.message) {
+                        errorMessage = error.data.message;
+                    } else if (error?.message) {
+                        errorMessage = error.message;
+                    }
+                    Utils.showMessage(errorMessage, 'error');
+                } finally {
+                    Utils.loading.hide(submitButton);
                 }
             }
         }

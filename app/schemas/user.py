@@ -20,6 +20,7 @@ class UserBase(CamelModel):
     nickname: Optional[str] = None
     grade: Optional[str] = None
     class_name: Optional[str] = Field(None, alias="className")
+    student_id: Optional[str] = Field(None, alias="studentId")
     minecraft_id: Optional[str] = Field(None, alias="minecraftId")
     avatar: Optional[str] = None
     bio: Optional[str] = None
@@ -36,6 +37,7 @@ class UserCreate(CamelModel):
     password: str
     grade: Optional[str] = None
     class_name: Optional[str] = Field(None, alias="className")
+    student_id: Optional[str] = Field(None, alias="studentId")
     nickname: Optional[str] = None
     minecraft_id: Optional[str] = Field(None, alias="minecraftId")
 
@@ -49,6 +51,7 @@ class UserUpdate(CamelModel):
     nickname: Optional[str] = None
     grade: Optional[str] = None
     class_name: Optional[str] = Field(None, alias="className")
+    student_id: Optional[str] = Field(None, alias="studentId")
     minecraft_id: Optional[str] = Field(None, alias="minecraftId")
     avatar: Optional[str] = None
     bio: Optional[str] = None
@@ -70,6 +73,31 @@ class UserStats(CamelModel):
     total_users: int = Field(..., alias="totalUsers")
     new_users_this_month: int = Field(..., alias="newUsersThisMonth")
     verified_users: int = Field(..., alias="verifiedUsers")
+
+
+class UserActivity(CamelModel):
+    id: str
+    type: str
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: str
+    points: int
+    joined_at: datetime = Field(..., alias="joinedAt")
+
+
+class UserProfileStats(CamelModel):
+    balance: int
+    total_points: int = Field(..., alias="totalPoints")
+    total_earned_points: int = Field(..., alias="totalEarnedPoints")
+    total_spent_points: int = Field(..., alias="totalSpentPoints")
+    total_activities: int = Field(..., alias="totalActivities")
+    completed_activities: int = Field(..., alias="completedActivities")
+
+
+class UserProfileDetail(CamelModel):
+    user: UserBase
+    stats: UserProfileStats
+    activities: list[UserActivity] = Field(default_factory=list)
 
 class UserRoleUpdate(CamelModel):
     role: str = Field(..., description="新角色: admin, moderator, member")

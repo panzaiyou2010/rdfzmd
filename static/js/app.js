@@ -81,10 +81,34 @@ class App {
         const loggedInSection = document.getElementById('loggedIn');
         const mobileUserSection = document.getElementById('mobileUserSection');
 
+        const showSection = (section, visible) => {
+            if (!section) return;
+            if (visible) {
+                section.classList.remove('hidden');
+                if (section.dataset.displayClass) {
+                    section.classList.add(section.dataset.displayClass);
+                } else if (!section.classList.contains('flex') && !section.classList.contains('inline-flex') && !section.classList.contains('grid')) {
+                    section.classList.add('flex');
+                }
+            } else {
+                if (!section.dataset.displayClass) {
+                    const displayClass = ['flex', 'inline-flex', 'grid', 'inline-grid', 'block', 'inline-block']
+                        .find(cls => section.classList.contains(cls));
+                    if (displayClass) {
+                        section.dataset.displayClass = displayClass;
+                    }
+                }
+                section.classList.add('hidden');
+                ['flex', 'inline-flex', 'grid', 'inline-grid', 'block', 'inline-block'].forEach(cls => {
+                    section.classList.remove(cls);
+                });
+            }
+        };
+
         if (isLoggedIn && this.currentUser) {
             // 显示已登录状态
-            if (notLoggedInSection) notLoggedInSection.classList.add('hidden');
-            if (loggedInSection) loggedInSection.classList.remove('hidden');
+            showSection(notLoggedInSection, false);
+            showSection(loggedInSection, true);
 
             // 更新用户信息
             this.updateUserInfo(skipPoints);
@@ -94,12 +118,14 @@ class App {
             
         } else {
             // 显示未登录状态
-            if (notLoggedInSection) notLoggedInSection.classList.remove('hidden');
-            if (loggedInSection) loggedInSection.classList.add('hidden');
+            showSection(notLoggedInSection, true);
+            showSection(loggedInSection, false);
             
             // 更新移动端菜单
             this.updateMobileUserMenu(false);
         }
+
+        this.updateRoleProtectedLinks();
     }
 
     // 更新用户信息显示
@@ -174,6 +200,29 @@ class App {
                 </a>
             `;
         }
+    }
+
+    // 根据权限更新导航显示
+    updateRoleProtectedLinks() {
+        const links = [
+            document.getElementById('navUsersLink'),
+            document.getElementById('mobileNavUsersLink'),
+        ];
+
+        const role = this.currentUser?.role ? String(this.currentUser.role).toLowerCase() : '';
+        const allowedRoles = new Set(['admin', 'super_admin']);
+        const shouldShow = allowedRoles.has(role);
+
+        links.forEach(link => {
+            if (!link) {
+                return;
+            }
+            if (shouldShow) {
+                link.classList.remove('hidden');
+            } else {
+                link.classList.add('hidden');
+            }
+        });
     }
 
     // 初始化导航

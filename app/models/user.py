@@ -18,6 +18,7 @@ class User(BaseModel, SoftDeleteMixin):
     minecraft_id: Mapped[str | None] = mapped_column(String(64))
     avatar: Mapped[str | None] = mapped_column(String(255))
     bio: Mapped[str | None] = mapped_column(String(255))
+    student_id: Mapped[str | None] = mapped_column(String(64))
 
     role: Mapped[str] = mapped_column(String(16), default="member", index=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)

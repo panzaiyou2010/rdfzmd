@@ -208,6 +208,10 @@ class ApiService {
         return this.get(CONFIG.ENDPOINTS.USER_ME);
     }
 
+    async getUserProfile() {
+        return this.get(CONFIG.ENDPOINTS.USER_PROFILE);
+    }
+
     // 获取用户列表
     async getUsers({
         page = CONFIG.PAGINATION.DEFAULT_PAGE,

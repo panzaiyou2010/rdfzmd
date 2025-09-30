@@ -130,5 +130,62 @@ class PointsRepository:
         
         return records, total
 
+    async def get_recent_records(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        limit: int = 10,
+        type: Optional[str] = None
+    ) -> Sequence[PointsRecord]:
+        """获取最近的积分记录（不分页）。"""
+        account = await self.get_or_create_account(db, user_id)
+
+        query = select(PointsRecord).where(PointsRecord.account_id == account.id)
+
+        if type:
+            query = query.where(PointsRecord.type == type)
+
+        query = query.order_by(PointsRecord.created_at.desc()).limit(limit)
+
+        result = await db.execute(query)
+        return result.scalars().all()
+
+    async def get_summary(self, db: AsyncSession, user_id: str) -> dict[str, int]:
+        """获取积分的累计统计信息。"""
+        account = await self.get_or_create_account(db, user_id)
+
+        earned_stmt = (
+            select(func.coalesce(func.sum(PointsRecord.amount), 0))
+            .where(PointsRecord.account_id == account.id, PointsRecord.amount > 0)
+        )
+        spent_stmt = (
+            select(func.coalesce(func.sum(PointsRecord.amount), 0))
+            .where(PointsRecord.account_id == account.id, PointsRecord.amount < 0)
+        )
+        count_stmt = (
+            select(func.count())
+            .select_from(PointsRecord)
+            .where(PointsRecord.account_id == account.id)
+        )
+        completed_stmt = (
+            select(func.count())
+            .select_from(PointsRecord)
+            .where(PointsRecord.account_id == account.id, PointsRecord.amount > 0)
+        )
+
+        earned = (await db.execute(earned_stmt)).scalar_one() or 0
+        spent_raw = (await db.execute(spent_stmt)).scalar_one() or 0
+        total_records = (await db.execute(count_stmt)).scalar_one() or 0
+        completed = (await db.execute(completed_stmt)).scalar_one() or 0
+
+        return {
+            "balance": account.balance,
+            "total_points": account.balance,
+            "total_earned_points": earned,
+            "total_spent_points": abs(spent_raw),
+            "total_activities": total_records,
+            "completed_activities": completed,
+        }
+
 
 points_repository = PointsRepository()
