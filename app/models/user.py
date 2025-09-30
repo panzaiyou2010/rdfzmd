@@ -1,7 +1,11 @@
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import String, Boolean, DateTime
 from datetime import datetime
 from .base import BaseModel, SoftDeleteMixin
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .points import PointsAccount
 
 class User(BaseModel, SoftDeleteMixin):
     __tablename__ = "users"
@@ -17,8 +21,11 @@ class User(BaseModel, SoftDeleteMixin):
 
     role: Mapped[str] = mapped_column(String(16), default="member", index=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)  # 用户启用/禁用状态
 
     password_hash: Mapped[str] = mapped_column(String(255))
 
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    points_account: Mapped["PointsAccount | None"] = relationship("PointsAccount", back_populates="user", uselist=False)

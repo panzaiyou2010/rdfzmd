@@ -56,38 +56,42 @@ Content creation · Image gallery · Events · Forum · Server status · Unified
 └── logo.png
 ```
 
-## 7. 快速开始（规划 Python 后端）
-
-当前仓库仅包含文档，以下为未来 FastAPI 实现示例流程：
+## 7. 快速开始（FastAPI 后端 + 静态前端）
 
 ```bash
-# 1. Clone
+# 1. 克隆仓库
 git clone <repo>
-cd <repo>/backend
+cd rdfz-md
 
-# 2. 创建虚拟环境
+# 2. 创建并启用虚拟环境
 python3 -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
 # 3. 安装依赖
-pip install fastapi uvicorn[standard] sqlalchemy[asyncio] alembic pydantic passlib[bcrypt] python-jose[cryptography] structlog redis aiofiles python-multipart
+pip install -r requirements.txt
 
-# 4. 环境变量
-cp .env.example .env
-vi .env  # DATABASE_URL, JWT_SECRET, ACCESS_TOKEN_EXPIRE_MINUTES
-
-# 5. 数据库迁移
-alembic revision --autogenerate -m "init schema"
-alembic upgrade head
-
-# 6. 启动开发服务
-uvicorn app.main:app --reload
-
-# 7. 查看接口文档
-# http://localhost:8000/docs  或  /redoc
+# 4. 启动开发服务（默认使用 SQLite）
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-目录建议：`app/{core,models,schemas,repositories,services,api/routes,tasks}`，详见 `API接口协议.md` 附录 A。
+启动后：
+
+- 后端 API 根路径：<http://127.0.0.1:8000/rdfz-md-server>
+- Swagger 文档：<http://127.0.0.1:8000/rdfz-md-server/docs>
+- 静态前端入口：<http://127.0.0.1:8000/rdfz-md-server/>
+
+静态目录 `static/` 中的页面会自动通过 FastAPI 提供：
+
+| 路径 | 说明 |
+|------|------|
+| `/rdfz-md-server/` | 首页（`static/index.html`） |
+| `/rdfz-md-server/login.html` | 登录页 |
+| `/rdfz-md-server/register.html` | 注册页 |
+| `/rdfz-md-server/users.html` | 用户列表 |
+| `/rdfz-md-server/activities.html` | 活动页 |
+| `/rdfz-md-server/profile.html` | 个人中心 |
+
+若部署到其他域名 / 端口，只需保持服务器 `root_path='/rdfz-md-server'` 或相应调整 `static/js/config.js` 中的 API 基址。
 
 ## 8. API Conventions Summary
 

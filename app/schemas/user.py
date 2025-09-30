@@ -25,6 +25,7 @@ class UserBase(CamelModel):
     bio: Optional[str] = None
     role: str
     is_verified: bool = Field(False, alias="isVerified")
+    is_active: bool = Field(True, alias="isActive")
     created_at: datetime | None = Field(None, alias="createdAt")
     updated_at: datetime | None = Field(None, alias="updatedAt")
     last_login_at: datetime | None = Field(None, alias="lastLoginAt")
@@ -63,3 +64,15 @@ class Token(CamelModel):
 
 class TokenUser(Token):
     user: UserBase
+
+
+class UserStats(CamelModel):
+    total_users: int = Field(..., alias="totalUsers")
+    new_users_this_month: int = Field(..., alias="newUsersThisMonth")
+    verified_users: int = Field(..., alias="verifiedUsers")
+
+class UserRoleUpdate(CamelModel):
+    role: str = Field(..., description="新角色: admin, moderator, member")
+
+class UserStatusUpdate(CamelModel):
+    is_active: bool = Field(..., alias="isActive", description="用户启用状态")

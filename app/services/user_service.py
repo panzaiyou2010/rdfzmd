@@ -54,8 +54,32 @@ class UserService:
             raise HTTPException(status_code=404, detail="User not found")
         return user
 
-    async def list(self, db: AsyncSession, page: int, limit: int, username: str = None, email: str = None):
-        return await user_repository.list(db, page, limit, username=username, email=email)
+    async def list(
+        self,
+        db: AsyncSession,
+        page: int,
+        limit: int,
+        search: str | None = None,
+        roles: list[str] | None = None,
+        verified: bool | None = None,
+        active: bool | None = None,
+        *,
+        username_exact: str | None = None,
+        sort_field: str = "created_at",
+        sort_order: str = "desc",
+    ):
+        return await user_repository.list(
+            db,
+            page,
+            limit,
+            search=search,
+            roles=roles,
+            verified=verified,
+            active=active,
+            username_exact=username_exact,
+            sort_field=sort_field,
+            sort_order=sort_order,
+        )
 
     async def update(self, db: AsyncSession, user: User, data: UserUpdate) -> User:
         # pydantic v2: dict() 已弃用，使用 model_dump
@@ -68,5 +92,58 @@ class UserService:
             raise HTTPException(status_code=400, detail="Current password incorrect")
         user.password_hash = get_password_hash(data.new_password)
         await user_repository.save(db, user)
+
+    async def stats(self, db: AsyncSession) -> dict[str, int]:
+        return await user_repository.stats(db)
+
+    async def update_user_role(self, db: AsyncSession, user_id: str, role: str, current_user_role: str) -> User:
+        """更新用户角色（仅超级管理员可添加管理员）"""
+        # 验证角色权限：只有超级管理员可以设置admin角色
+        if role == "admin" and current_user_role != "super_admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="只有超级管理员可以添加管理员"
+            )
+        
+        # 验证角色值
+        valid_roles = ["member", "moderator", "admin"]
+        if role not in valid_roles:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"无效的角色，必须是: {', '.join(valid_roles)}"
+            )
+        
+        user = await user_repository.update_role(db, user_id, role)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="用户不存在"
+            )
+        
+        return user
+
+    async def update_user_status(self, db: AsyncSession, user_id: str, is_active: bool, current_user_role: str) -> User:
+        """更新用户启用状态（管理员可禁用普通成员）"""
+        # 获取目标用户信息
+        target_user = await user_repository.get(db, user_id)
+        if not target_user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="用户不存在"
+            )
+        
+        # 权限检查：不能禁用同级或更高级别用户
+        role_hierarchy = {"super_admin": 3, "admin": 2, "moderator": 1, "member": 0}
+        current_level = role_hierarchy.get(current_user_role, 0)
+        target_level = role_hierarchy.get(target_user.role, 0)
+        
+        if target_level >= current_level:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="不能禁用同级或更高级别用户"
+            )
+        
+        user = await user_repository.update_status(db, user_id, is_active)
+        return user
 
 user_service = UserService()

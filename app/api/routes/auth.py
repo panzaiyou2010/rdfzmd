@@ -11,6 +11,7 @@ from ...repositories.refresh_token_repository import refresh_token_repository
 from ...models.refresh_token import RefreshToken
 from ...schemas.token import RefreshTokenRequest, RefreshTokenResponse
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 import hashlib
 from ...api.deps import get_current_user
 
@@ -128,12 +129,13 @@ async def refresh_token(data: RefreshTokenRequest, db: AsyncSession = Depends(ge
     return {"code": 0, "message": "OK", "data": {"accessToken": access_token, "tokenType": "bearer", "refreshToken": new_refresh_token_str}}
 
 @router.post("/logout", response_model=ApiResponse[None], summary="登出 (注销 refresh token)", description="提交 refreshToken 使其失效")
-async def logout(data: RefreshTokenRequest, db: AsyncSession = Depends(get_db)):
+async def logout(data: Optional[RefreshTokenRequest] = None, db: AsyncSession = Depends(get_db)):
     """注销：删除对应 refresh token（静默，不泄露 token 是否存在）。"""
-    token_hash = hashlib.sha256(data.refresh_token.encode()).hexdigest()
-    token_obj = await refresh_token_repository.get_by_hash(db, token_hash)
-    if token_obj:
-        await refresh_token_repository.delete(db, token_obj)
+    if data and data.refresh_token:
+        token_hash = hashlib.sha256(data.refresh_token.encode()).hexdigest()
+        token_obj = await refresh_token_repository.get_by_hash(db, token_hash)
+        if token_obj:
+            await refresh_token_repository.delete(db, token_obj)
     return {"code": 0, "message": "OK", "data": None}
 
 @router.get("/me", response_model=ApiResponse[UserBase], summary="当前用户信息")

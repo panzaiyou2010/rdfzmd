@@ -1,0 +1,315 @@
+// API 服务类
+class ApiService {
+    constructor() {
+        this.baseURL = CONFIG.API_BASE_URL;
+        this.token = this.getToken();
+    }
+
+    // 获取存储的token
+    getToken() {
+        return localStorage.getItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
+    }
+
+    // 设置token
+    setToken(token) {
+        this.token = token;
+        if (token) {
+            localStorage.setItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN, token);
+        } else {
+            localStorage.removeItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
+        }
+    }
+
+    // 获取请求头
+    getHeaders(isFormData = false) {
+        const headers = {
+            'Accept': 'application/json'
+        };
+
+        if (!isFormData) {
+            headers['Content-Type'] = 'application/json';
+        }
+
+        if (this.token) {
+            headers['Authorization'] = `Bearer ${this.token}`;
+        }
+
+        return headers;
+    }
+
+    // 处理URL参数替换
+    buildUrl(endpoint, params = {}) {
+        let url = endpoint;
+        Object.keys(params).forEach(key => {
+            url = url.replace(`:${key}`, params[key]);
+        });
+        return this.baseURL + url;
+    }
+
+    // 通用请求方法
+    async request(method, endpoint, data = null, options = {}) {
+        const url = this.buildUrl(endpoint, options.urlParams || {});
+        const config = {
+            method: method.toUpperCase(),
+            headers: this.getHeaders(options.isFormData),
+            ...options.fetchOptions
+        };
+
+        // 添加请求体
+        if (data) {
+            if (options.isFormData) {
+                config.body = data;
+            } else {
+                config.body = JSON.stringify(data);
+            }
+        }
+
+        // 添加查询参数
+        const finalUrl = options.queryParams ? 
+            `${url}?${new URLSearchParams(options.queryParams).toString()}` : url;
+
+        if (CONFIG.DEBUG) {
+            console.log('[API][REQUEST]', method.toUpperCase(), finalUrl, {
+                headers: config.headers,
+                body: data,
+                options
+            });
+        }
+
+        try {
+            const response = await fetch(finalUrl, config);
+            let responseData;
+            let rawText = '';
+            try {
+                responseData = await response.clone().json();
+            } catch (parseErr) {
+                rawText = await response.text();
+                responseData = { raw: rawText, message: '非JSON响应', code: response.status };
+            }
+
+            if (CONFIG.DEBUG) {
+                console.log('[API][RESPONSE]', method.toUpperCase(), finalUrl, {
+                    status: response.status,
+                    ok: response.ok,
+                    data: responseData
+                });
+            }
+
+            // 处理token过期
+            if (response.status === 401 && (responseData.code === 401 || /token/i.test(responseData.message || ''))) {
+                await this.handleTokenExpiry();
+                throw new Error('Token expired, please login again');
+            }
+
+            if (!response.ok) {
+                const errMsg = responseData.message || rawText || `HTTP error! status: ${response.status}`;
+                const error = new Error(errMsg);
+                error.status = response.status;
+                error.data = responseData;
+                throw error;
+            }
+
+            return responseData;
+        } catch (error) {
+            if (CONFIG.DEBUG) {
+                console.error('[API][ERROR]', method.toUpperCase(), finalUrl, error);
+            } else {
+                console.error('API request failed:', error);
+            }
+            throw error;
+        }
+    }
+
+    // 处理token过期
+    async handleTokenExpiry() {
+        this.clearAuth();
+        // 可以在这里添加重定向到登录页面的逻辑
+        if (window.location.pathname !== '/login.html') {
+            window.location.href = '/login.html';
+        }
+    }
+
+    // 清除认证信息
+    clearAuth() {
+        localStorage.removeItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
+        localStorage.removeItem(CONFIG.STORAGE_KEYS.REFRESH_TOKEN);
+        localStorage.removeItem(CONFIG.STORAGE_KEYS.TOKEN_TYPE);
+        localStorage.removeItem(CONFIG.STORAGE_KEYS.USER_INFO);
+        this.token = null;
+    }
+
+    // GET 请求
+    async get(endpoint, options = {}) {
+        return this.request('GET', endpoint, null, options);
+    }
+
+    // POST 请求
+    async post(endpoint, data, options = {}) {
+        return this.request('POST', endpoint, data, options);
+    }
+
+    // PUT 请求
+    async put(endpoint, data, options = {}) {
+        return this.request('PUT', endpoint, data, options);
+    }
+
+    // DELETE 请求
+    async delete(endpoint, options = {}) {
+        return this.request('DELETE', endpoint, null, options);
+    }
+
+    // 用户注册
+    async register(userData) {
+        const response = await this.post(CONFIG.ENDPOINTS.REGISTER, userData);
+        if (response.code === 0) {
+            this.setToken(response.data.accessToken);
+            localStorage.setItem(CONFIG.STORAGE_KEYS.REFRESH_TOKEN, response.data.refreshToken);
+            localStorage.setItem(CONFIG.STORAGE_KEYS.TOKEN_TYPE, response.data.tokenType);
+            localStorage.setItem(CONFIG.STORAGE_KEYS.USER_INFO, JSON.stringify(response.data.user));
+        }
+        return response;
+    }
+
+    // 用户登录
+    async login(credentials) {
+        // 兼容后端可能使用的字段名（如果后端要求 username 而不是 email 可自动回退）
+        const payload = { ...credentials };
+        if (!payload.email && payload.username) {
+            payload.email = payload.username;
+        }
+        // 一些后端可能使用 login / account 字段，这里做一次兜底映射（仅在调试模式下提示）
+        if (CONFIG.DEBUG && !payload.email && payload.account) {
+            payload.email = payload.account;
+            console.warn('[API][login] 使用 account 字段映射为 email 发送');
+        }
+        const response = await this.post(CONFIG.ENDPOINTS.LOGIN, payload);
+        if (response.code === 0) {
+            this.setToken(response.data.accessToken);
+            localStorage.setItem(CONFIG.STORAGE_KEYS.REFRESH_TOKEN, response.data.refreshToken);
+            localStorage.setItem(CONFIG.STORAGE_KEYS.TOKEN_TYPE, response.data.tokenType);
+            localStorage.setItem(CONFIG.STORAGE_KEYS.USER_INFO, JSON.stringify(response.data.user));
+        }
+        return response;
+    }
+
+    // 用户登出
+    async logout() {
+        try {
+            await this.post(CONFIG.ENDPOINTS.LOGOUT);
+        } catch (error) {
+            console.error('Logout request failed:', error);
+        } finally {
+            this.clearAuth();
+        }
+    }
+
+    // 获取当前用户信息
+    async getCurrentUser() {
+        return this.get(CONFIG.ENDPOINTS.USER_ME);
+    }
+
+    // 获取用户列表
+    async getUsers({
+        page = CONFIG.PAGINATION.DEFAULT_PAGE,
+        limit = CONFIG.PAGINATION.DEFAULT_LIMIT,
+        search = null,
+        username = null,
+        roles = null,
+        verified = null,
+        sortField = 'createdAt',
+        sortOrder = 'desc',
+    } = {}) {
+        const queryParams = { page, limit, sortField, sortOrder };
+        if (search) {
+            queryParams.search = search;
+        }
+        if (username) {
+            queryParams.username = username;
+        }
+        if (roles && roles.length) {
+            const filteredRoles = roles.filter(role => role && role !== 'all');
+            if (filteredRoles.length) {
+                queryParams.roles = filteredRoles.join(',');
+            }
+        }
+        if (typeof verified === 'boolean') {
+            queryParams.verified = verified;
+        }
+        return this.get(CONFIG.ENDPOINTS.USERS, { queryParams });
+    }
+
+    // 获取指定用户信息
+    async getUser(userId) {
+        return this.get(CONFIG.ENDPOINTS.USER_BY_ID, {
+            urlParams: { id: userId }
+        });
+    }
+
+    // 获取用户统计数据
+    async getUserStats() {
+        const response = await this.get('/api/users/stats');
+        return response;
+    }
+
+    async updateUserRole(userId, data) {
+        const response = await this.put(`/api/users/${userId}/role`, data);
+        return response;
+    }
+
+    async updateUserStatus(userId, data) {
+        const response = await this.put(`/api/users/${userId}/status`, data);
+        return response;
+    }
+
+    // 更新用户信息
+    async updateUser(userId, userData) {
+        return this.put(CONFIG.ENDPOINTS.USER_BY_ID, userData, {
+            urlParams: { id: userId }
+        });
+    }
+
+    // 更新密码
+    async updatePassword(passwordData) {
+        return this.put(CONFIG.ENDPOINTS.UPDATE_PASSWORD, passwordData);
+    }
+
+    // 获取用户积分余额
+    async getPointsBalance() {
+        return this.get(CONFIG.ENDPOINTS.POINTS_BALANCE);
+    }
+
+    // 获取用户积分记录
+    async getPointsRecords(page = 1, limit = 10, type = null) {
+        const queryParams = { page, limit };
+        if (type) {
+            queryParams.type = type;
+        }
+        return this.get(CONFIG.ENDPOINTS.POINTS_RECORDS, { queryParams });
+    }
+
+    // 获取活动列表
+    async getActivities(page = 1, pageSize = 10, status = null, search = null) {
+        const queryParams = { page, pageSize };
+        if (status) queryParams.status = status;
+        if (search) queryParams.search = search;
+        return this.get(CONFIG.ENDPOINTS.ACTIVITIES, { queryParams });
+    }
+
+    // 报名活动
+    async registerActivity(activityId) {
+        return this.post(CONFIG.ENDPOINTS.ACTIVITY_REGISTER, null, {
+            urlParams: { id: activityId }
+        });
+    }
+}
+
+// 创建全局API实例
+const apiService = new ApiService();
+
+// 导出API服务
+if (typeof module !== 'undefined' && typeof module.exports !== 'undefined') {
+    module.exports = ApiService;
+} else if (typeof window !== 'undefined') {
+    window.ApiService = ApiService;
+    window.apiService = apiService;
+}

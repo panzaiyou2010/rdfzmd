@@ -2,16 +2,17 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from .core.config import get_settings
 from contextlib import asynccontextmanager
-from .api.routes import auth, users
+from .api.routes import auth, users, activities, points
 from .api import deps
 from .core.database import engine, Base
 import asyncio
 import uuid
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from pathlib import Path
 
 def api_success(data=None, message="OK", code=0):
     return {"code": code, "message": message, "data": data}
@@ -25,6 +26,9 @@ class AppError(Exception):
 
 
 settings = get_settings()
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+FRONTEND_PAGES = {"index", "activities", "login", "register", "profile", "users"}
 
 from .core.database import AsyncSessionLocal  # 供 lifespan 使用
 
@@ -73,8 +77,8 @@ app = FastAPI(
 )
 
 
-# 挂载静态文件
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# 挂载静态文件目录
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # 模板配置
 templates = Jinja2Templates(directory="templates")
@@ -100,9 +104,49 @@ async def add_process_time_header(request: Request, call_next):
     response.headers["X-Trace-Id"] = trace_id
     return response
 
-# Routers
+# 静态文件路由 - 必须在API路由之前
+@app.get("/css/{file_path:path}", include_in_schema=False)
+async def serve_css(file_path: str):
+    css_file = STATIC_DIR / "css" / file_path
+    if css_file.exists() and css_file.is_file():
+        return FileResponse(css_file, media_type="text/css")
+    raise HTTPException(status_code=404)
+
+@app.get("/js/{file_path:path}", include_in_schema=False)
+async def serve_js(file_path: str):
+    js_file = STATIC_DIR / "js" / file_path
+    if js_file.exists() and js_file.is_file():
+        return FileResponse(js_file, media_type="application/javascript")
+    raise HTTPException(status_code=404)
+
+@app.get("/images/{file_path:path}", include_in_schema=False)
+async def serve_images(file_path: str):
+    img_file = STATIC_DIR / "images" / file_path
+    if img_file.exists() and img_file.is_file():
+        return FileResponse(img_file)
+    raise HTTPException(status_code=404)
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    favicon_path = STATIC_DIR / "images" / "favicon.ico"
+    if favicon_path.exists():
+        return FileResponse(favicon_path)
+    # 返回一个空的ico文件避免404错误
+    return FileResponse(STATIC_DIR / "images" / "favicon.ico") if (STATIC_DIR / "images" / "favicon.ico").exists() else ""
+
+# API Routers
 app.include_router(auth.router)
+app.include_router(auth.router, prefix="/api")
+
 app.include_router(users.router)
+app.include_router(users.router, prefix="/api")
+
+app.include_router(activities.router)
+
+app.include_router(points.router)
+app.include_router(points.router, prefix="/api")
+app.include_router(points.admin_router)
+app.include_router(points.admin_router, prefix="/api")
 
 @app.exception_handler(AppError)
 async def app_error_handler(request: Request, exc: AppError):
@@ -127,15 +171,25 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     trace_id = getattr(request.state, 'trace_id', None)
     return JSONResponse(status_code=422, content={"code": 10001, "message": "Validation Failed", "data": {"errors": errors, "traceId": trace_id}})
 
-@app.get("/", response_class=HTMLResponse)
-async def read_root(request: Request):
-    """首页路由，返回前端页面"""
-    return templates.TemplateResponse("index.html", {"request": request})
+@app.get("/", include_in_schema=False)
+async def serve_index():
+    """首页路由，返回静态前端页面"""
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/index.html", include_in_schema=False)
+async def serve_index_html():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/{page_name}.html", include_in_schema=False)
+async def serve_frontend_page(page_name: str):
+    if page_name not in FRONTEND_PAGES:
+        raise HTTPException(status_code=404, detail="Page not found")
+    return FileResponse(STATIC_DIR / f"{page_name}.html")
 
 @app.get("/health")
 async def health():
     return api_success({"status": "ok"})
 
-@app.get("/api-console", response_class=HTMLResponse)
-async def api_console(request: Request):
-    return templates.TemplateResponse("api_console.html", {"request": request})
+
