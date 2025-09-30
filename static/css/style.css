@@ -41,6 +41,15 @@ body {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
+.navbar a[data-active="true"],
+#mobileMenu a[data-active="true"],
+#mobile-menu a[data-active="true"] {
+    color: #16A34A !important;
+    font-weight: 600;
+    background-color: rgba(22, 163, 74, 0.12);
+    border-radius: 0.75rem;
+}
+
 /* 动画效果 */
 @keyframes fadeInUp {
     from {

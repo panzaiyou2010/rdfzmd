@@ -38,7 +38,7 @@
     <!-- 自定义样式 -->
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="min-h-screen flex flex-col bg-white">
+<body class="min-h-screen flex flex-col bg-white" data-page="home">
     <!-- 顶部导航栏 -->
     <header class="navbar bg-white text-dark shadow-subtle fixed w-full z-50">
         <div class="container mx-auto px-4 py-4">
@@ -53,13 +53,13 @@
                 
                 <!-- 中间导航按钮 -->
                 <div id="navLinks" class="hidden md:flex items-center space-x-6">
-                    <a href="forum.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                    <a href="forum.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="forum">
                         <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
                     </a>
-                    <a href="activities.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                    <a href="activities.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="activities">
                         <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
                     </a>
-                    <a id="navUsersLink" href="users.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden">
+                    <a id="navUsersLink" href="users.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden" data-nav="users">
                         <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
                     </a>
                 </div>
@@ -117,13 +117,13 @@
             <!-- 移动端菜单内容 -->
             <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-gray-200">
                 <div class="container mx-auto px-4 py-2">
-                    <a href="forum.html" class="block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out">
+                    <a href="forum.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="forum">
                         <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
                     </a>
-                    <a href="activities.html" class="block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out">
+                    <a href="activities.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="activities">
                         <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
                     </a>
-                    <a id="mobileNavUsersLink" href="users.html" class="block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out hidden">
+                    <a id="mobileNavUsersLink" href="users.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out hidden" data-nav="users">
                         <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
                     </a>
                     <div id="mobileUserSection">

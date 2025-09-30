@@ -27,6 +27,7 @@ class App {
             
             // 初始化页面组件
             this.initNavigation();
+            this.highlightActiveNav();
             this.initMobileMenu();
             this.initScrollEffects();
             this.loadRecentActivities();
@@ -236,6 +237,25 @@ class App {
                 link.classList.remove('hidden');
             } else {
                 link.classList.add('hidden');
+            }
+        });
+
+        this.highlightActiveNav();
+    }
+
+    // 高亮当前页面对应的导航链接
+    highlightActiveNav() {
+        const activeNavKey = document.body?.dataset?.page;
+        if (!activeNavKey) {
+            return;
+        }
+
+        const navLinks = document.querySelectorAll('[data-nav]');
+        navLinks.forEach(link => {
+            if (link.dataset.nav === activeNavKey) {
+                link.setAttribute('data-active', 'true');
+            } else {
+                link.removeAttribute('data-active');
             }
         });
     }

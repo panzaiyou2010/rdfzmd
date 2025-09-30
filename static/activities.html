@@ -33,7 +33,7 @@
     </script>
     <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="min-h-screen flex flex-col bg-white font-inter">
+<body class="min-h-screen flex flex-col bg-white font-inter" data-page="activities">
     <header class="navbar bg-white text-dark shadow-subtle fixed w-full z-50">
         <div class="container mx-auto px-4 py-4">
             <nav class="flex justify-between items-center">
@@ -43,30 +43,71 @@
                     </div>
                     <span class="text-xl font-semibold tracking-wide">SandBox 沙盒社</span>
                 </div>
-                <div id="desktopNavLinks" class="hidden md:flex items-center space-x-6">
-                    <a href="forum.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                <div id="navLinks" class="hidden md:flex items-center space-x-6">
+                    <a href="index.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="home">
+                        <i class="fa fa-home mr-2" aria-hidden="true"></i>主页
+                    </a>
+                    <a href="forum.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="forum">
                         <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
                     </a>
-                    <a href="activities.html" class="btn-hover text-primary font-semibold py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center bg-primary/10">
+                    <a href="activities.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="activities">
                         <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
                     </a>
-                    <a id="desktopUsersLink" href="users.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden">
+                    <a id="navUsersLink" href="users.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden" data-nav="users">
                         <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
                     </a>
                 </div>
-                <div id="navUserSection" class="hidden md:flex items-center space-x-4"></div>
+                <div id="userSection" class="hidden md:flex items-center space-x-4">
+                    <div id="notLoggedIn" class="flex items-center space-x-4">
+                        <a href="login.html" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-sign-in mr-2" aria-hidden="true"></i>登录
+                        </a>
+                        <a href="register.html" class="btn-hover bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-user-plus mr-2" aria-hidden="true"></i>注册
+                        </a>
+                    </div>
+                    <div id="loggedIn" class="hidden items-center space-x-4">
+                        <div class="user-info">
+                            <img id="userAvatar" src="https://picsum.photos/seed/user/40/40.jpg" alt="用户头像" class="h-10 w-10 rounded-full border-2 border-gray-200">
+                        </div>
+                        <div class="user-info">
+                            <span id="userNickname" class="text-dark font-medium">用户</span>
+                        </div>
+                        <div class="user-info">
+                            <div class="points-badge">
+                                <i class="fa fa-coins" aria-hidden="true"></i>
+                                <span id="userPoints">0</span>
+                            </div>
+                        </div>
+                        <a href="profile.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-user mr-2" aria-hidden="true"></i>个人中心
+                        </a>
+                        <button id="logoutButton" class="btn-hover bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-sign-out mr-2" aria-hidden="true"></i>退出登录
+                        </button>
+                    </div>
+                </div>
                 <div class="md:hidden">
-                    <button id="mobile-menu-button" class="text-dark focus:outline-none p-2 rounded-lg hover:bg-gray-100 transition-colors" aria-label="打开菜单">
+                    <button id="menuButton" class="text-dark focus:outline-none p-2 rounded-lg hover:bg-gray-100 transition-colors" aria-label="打开菜单">
                         <i class="fa fa-bars text-xl" aria-hidden="true"></i>
                     </button>
                 </div>
             </nav>
-            <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-gray-200 mt-4">
-                <div class="py-2 space-y-1">
-                    <a href="forum.html" class="block px-4 py-2 text-dark hover:text-primary transition">论坛</a>
-                    <a href="activities.html" class="block px-4 py-2 text-primary font-semibold bg-primary/5 transition">活动</a>
-                    <a id="mobileUsersLink" href="users.html" class="hidden block px-4 py-2 text-dark hover:text-primary transition">用户</a>
-                    <div id="mobileUserSection" class="border-t border-gray-100 mt-2 pt-2 px-4 space-y-2"></div>
+            <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-gray-200">
+                <div class="container mx-auto px-4 py-2 space-y-2">
+                    <a href="index.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="home">
+                        <i class="fa fa-home mr-2" aria-hidden="true"></i>主页
+                    </a>
+                    <a href="forum.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="forum">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
+                    </a>
+                    <a href="activities.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="activities">
+                        <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
+                    </a>
+                    <a id="mobileNavUsersLink" href="users.html" class="nav-link hidden block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="users">
+                        <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
+                    </a>
+                    <div id="mobileUserSection"></div>
                 </div>
             </div>
         </div>
@@ -246,6 +287,7 @@
     <script src="js/config.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
     <script>
         class ActivitiesPage {
             constructor() {
@@ -280,15 +322,9 @@
                 this.bindEvents();
                 await this.resolveCurrentUser();
                 await this.loadActivities();
-                this.updateNavigation();
             }
 
             bindEvents() {
-                // 移动端菜单
-                document.getElementById('mobile-menu-button').addEventListener('click', () => {
-                    document.getElementById('mobile-menu').classList.toggle('hidden');
-                });
-
                 // 搜索
                 const searchInput = document.getElementById('searchInput');
                 searchInput.addEventListener('input', Utils.debounce((e) => {
@@ -1087,46 +1123,6 @@
                         }
                     });
                 });
-            }
-
-            async updateNavigation() {
-                const navUserSection = document.getElementById('navUserSection');
-                const token = localStorage.getItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
-                
-                if (token) {
-                    try {
-                        const response = await apiService.getCurrentUser();
-                        if (response.code === 0) {
-                            navUserSection.innerHTML = `
-                                <div class="flex items-center space-x-4">
-                                    <span class="text-sm text-gray-700">欢迎，${response.data.nickname || response.data.username}</span>
-                                    <a href="profile.html" class="text-primary hover:text-primary/80">个人中心</a>
-                                    <button id="logoutButton" class="text-gray-500 hover:text-gray-700">退出</button>
-                                </div>
-                            `;
-                            
-                            document.getElementById('logoutButton').addEventListener('click', async () => {
-                                await apiService.logout();
-                                window.location.reload();
-                            });
-                        }
-                    } catch (error) {
-                        console.error('Failed to get current user:', error);
-                        this.showLoginLinks();
-                    }
-                } else {
-                    this.showLoginLinks();
-                }
-            }
-
-            showLoginLinks() {
-                const navUserSection = document.getElementById('navUserSection');
-                navUserSection.innerHTML = `
-                    <div class="flex items-center space-x-4">
-                        <a href="login.html" class="text-gray-500 hover:text-gray-700">登录</a>
-                        <a href="register.html" class="bg-primary text-white px-4 py-2 rounded-md text-sm hover:bg-primary/90">注册</a>
-                    </div>
-                `;
             }
 
             updateCreateActivityAccess() {
