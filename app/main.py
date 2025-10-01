@@ -5,7 +5,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, FileResponse
 from .core.config import get_settings
 from contextlib import asynccontextmanager
-from .api.routes import auth, users, activities, points
+from .api.routes import auth, users, activities, points, points_vouchers
 from .api import deps
 from .core.database import engine, Base
 import asyncio
@@ -28,7 +28,7 @@ class AppError(Exception):
 settings = get_settings()
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-FRONTEND_PAGES = {"index", "activities", "login", "register", "profile", "users"}
+FRONTEND_PAGES = {"index", "activities", "login", "register", "profile", "users", "vouchers"}
 
 from .core.database import AsyncSessionLocal  # 供 lifespan 使用
 
@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI):
                 username="admin",
                 email="admin@example.com",
                 password_hash=get_password_hash("admin123"),
-                role="admin",
+                role="super_admin",
                 nickname="超级管理员",
                 is_verified=True
             ))
@@ -148,6 +148,8 @@ app.include_router(points.router)
 app.include_router(points.router, prefix="/api")
 app.include_router(points.admin_router)
 app.include_router(points.admin_router, prefix="/api")
+app.include_router(points_vouchers.router)
+app.include_router(points_vouchers.router, prefix="/api")
 
 @app.exception_handler(AppError)
 async def app_error_handler(request: Request, exc: AppError):

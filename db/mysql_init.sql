@@ -30,6 +30,29 @@ CREATE TABLE IF NOT EXISTS users (
   INDEX idx_users_role (role)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 3. Table: points_vouchers
+CREATE TABLE IF NOT EXISTS points_vouchers (
+  id              VARCHAR(36)  NOT NULL PRIMARY KEY,
+  created_at      DATETIME(6)  NOT NULL,
+  updated_at      DATETIME(6)  NOT NULL,
+  deleted_at      DATETIME(6)  NULL,
+  code            VARCHAR(64)  NOT NULL,
+  value           INT          NOT NULL,
+  status          VARCHAR(16)  NOT NULL DEFAULT 'active',
+  batch_id        VARCHAR(36)  NULL,
+  qr_code_image   LONGTEXT     NULL,
+  expires_at      DATETIME(6)  NULL,
+  created_by      VARCHAR(36)  NULL,
+  redeemed_by     VARCHAR(36)  NULL,
+  redeemed_at     DATETIME(6)  NULL,
+  CONSTRAINT uq_points_vouchers_code UNIQUE (code),
+  INDEX idx_points_vouchers_code (code),
+  INDEX idx_points_vouchers_batch (batch_id),
+  INDEX idx_points_vouchers_status (status),
+  CONSTRAINT fk_points_vouchers_created_user FOREIGN KEY (created_by) REFERENCES users(id),
+  CONSTRAINT fk_points_vouchers_redeemed_user FOREIGN KEY (redeemed_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- 3. Seed admin user (only if not exists)
 -- Password: Admin@123 (bcrypt hashed)
 INSERT INTO users (

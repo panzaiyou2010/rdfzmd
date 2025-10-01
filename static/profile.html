@@ -202,6 +202,32 @@
                         </div>
                     </div>
 
+                    <!-- 积分充值 -->
+                    <div class="bg-white shadow rounded-lg">
+                        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                            <h3 class="text-lg font-medium text-gray-900">积分充值</h3>
+                            <span class="text-xs text-gray-400">使用积分券兑换</span>
+                        </div>
+                        <div class="px-6 py-5">
+                            <form id="pointsRechargeForm" class="space-y-4">
+                                <div>
+                                    <label for="voucherCodeInput" class="block text-sm font-medium text-gray-700 mb-1">积分券兑换码</label>
+                                    <div class="flex rounded-md shadow-sm">
+                                        <input type="text" id="voucherCodeInput" name="voucherCode" autocomplete="off"
+                                               placeholder="输入或扫描二维码获取的兑换码"
+                                               class="flex-1 min-w-0 block w-full rounded-l-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary uppercase tracking-widest">
+                                        <button type="submit" id="redeemVoucherButton"
+                                                class="inline-flex items-center px-4 py-2 border border-primary text-sm font-medium rounded-r-md bg-primary text-white hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                            兑换
+                                        </button>
+                                    </div>
+                                    <p class="mt-2 text-xs text-gray-500">请输入管理员提供的积分券编码，每张积分券仅限使用一次。</p>
+                                </div>
+                            </form>
+                            <div id="voucherRedeemStatus" class="mt-4 text-sm hidden"></div>
+                        </div>
+                    </div>
+
                     <!-- 快捷操作 -->
                     <div class="bg-white shadow rounded-lg">
                         <div class="px-6 py-4 border-b border-gray-200">
@@ -430,6 +456,26 @@
                 document.getElementById('logoutButton').addEventListener('click', async () => {
                     await this.logout();
                 });
+
+                const voucherForm = document.getElementById('pointsRechargeForm');
+                if (voucherForm) {
+                    voucherForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        this.redeemVoucher();
+                    });
+                }
+
+                const voucherInput = document.getElementById('voucherCodeInput');
+                if (voucherInput) {
+                    voucherInput.addEventListener('input', (e) => {
+                        const sanitized = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+                        if (e.target.value !== sanitized) {
+                            e.target.value = sanitized;
+                        }
+                        this.clearVoucherStatus();
+                    });
+                    voucherInput.addEventListener('focus', () => this.clearVoucherStatus());
+                }
             }
 
             async loadUserProfile() {
@@ -464,7 +510,13 @@
                 document.getElementById('userAvatar').src = avatar;
                 document.getElementById('userNickname').textContent = user.nickname || user.username;
                 document.getElementById('userUsername').textContent = `@${user.username}`;
-                document.getElementById('userRole').textContent = user.role === 'admin' ? '管理员' : '普通用户';
+                const roleTextMap = {
+                    super_admin: '超级管理员',
+                    admin: '管理员',
+                    moderator: '版主',
+                    member: '普通用户'
+                };
+                document.getElementById('userRole').textContent = roleTextMap[user.role] || '成员';
 
                 // 基本信息
                 document.getElementById('profileUsername').textContent = user.username;
@@ -483,9 +535,14 @@
                 
                 // 角色
                 const roleElement = document.getElementById('profileRole');
-                roleElement.innerHTML = user.role === 'admin' 
-                    ? '<span class="badge badge-info">管理员</span>'
-                    : '<span class="badge badge-secondary">普通用户</span>';
+                const roleBadgeClass = user.role === 'super_admin'
+                    ? 'badge badge-error'
+                    : user.role === 'admin'
+                        ? 'badge badge-info'
+                        : user.role === 'moderator'
+                            ? 'badge badge-success'
+                            : 'badge badge-secondary';
+                roleElement.innerHTML = `<span class="${roleBadgeClass}">${roleTextMap[user.role] || '成员'}</span>`;
 
                 document.getElementById('profileBio').textContent = user.bio || '暂无个人简介';
 
@@ -647,6 +704,97 @@
                 } catch (error) {
                     console.error('Failed to download data:', error);
                     Utils.showMessage('数据导出失败', 'error');
+                }
+            }
+
+            clearVoucherStatus() {
+                const statusEl = document.getElementById('voucherRedeemStatus');
+                if (!statusEl) return;
+                statusEl.className = 'mt-4 text-sm hidden';
+                statusEl.innerHTML = '';
+            }
+
+            displayVoucherStatus(type, content) {
+                const statusEl = document.getElementById('voucherRedeemStatus');
+                if (!statusEl) return;
+
+                const styleMap = {
+                    success: 'bg-green-50 text-green-700 border-green-200',
+                    error: 'bg-red-50 text-red-700 border-red-200',
+                    info: 'bg-blue-50 text-blue-700 border-blue-200'
+                };
+
+                const classes = styleMap[type] || styleMap.info;
+                statusEl.className = `mt-4 text-sm rounded-md px-3 py-2 border ${classes}`;
+                statusEl.innerHTML = content;
+                statusEl.classList.remove('hidden');
+            }
+
+            async redeemVoucher() {
+                const input = document.getElementById('voucherCodeInput');
+                const button = document.getElementById('redeemVoucherButton');
+
+                if (!input || !button) {
+                    Utils.showMessage('页面初始化失败，请刷新后重试', 'error');
+                    return;
+                }
+
+                const rawValue = (input.value || '').trim();
+                const code = rawValue.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+
+                if (!code) {
+                    this.displayVoucherStatus('info', '<span class="block">请输入积分券编码。</span>');
+                    input.focus();
+                    return;
+                }
+
+                if (code.length < 6) {
+                    this.displayVoucherStatus('info', '<span class="block">积分券编码长度似乎不正确，请确认后再试。</span>');
+                    input.focus();
+                    return;
+                }
+
+                input.value = code;
+                this.displayVoucherStatus('info', '<span class="block">正在提交兑换请求，请稍候...</span>');
+
+                try {
+                    Utils.loading.show(button, '兑换中...');
+                    const response = await apiService.redeemPointsVoucher(code);
+
+                    if (response.code !== 0) {
+                        throw {
+                            message: response.message || '积分券兑换失败',
+                            data: response.data
+                        };
+                    }
+
+                    const data = response.data || {};
+                    const voucher = data.voucher || {};
+                    const addedPoints = data.addedPoints ?? voucher.value ?? 0;
+                    const balance = data.balance ?? (this.profileStats?.balance ?? 0) + addedPoints;
+
+                    this.displayVoucherStatus('success', `
+                        <strong class="block font-semibold">兑换成功！</strong>
+                        <span class="block mt-1">积分券 <span class="font-mono">${voucher.code || code}</span> 已兑换，获得 ${addedPoints} 积分。</span>
+                        <span class="block mt-1 text-xs opacity-75">当前积分余额：${balance}</span>
+                    `);
+
+                    Utils.showMessage('积分券兑换成功', 'success');
+                    input.value = '';
+
+                    await this.loadUserProfile();
+                } catch (error) {
+                    console.error('Redeem voucher failed:', error);
+                    const errorMessage = error?.data?.message || error?.message || '积分券兑换失败，请稍后再试';
+
+                    this.displayVoucherStatus('error', `
+                        <strong class="block font-semibold">兑换失败</strong>
+                        <span class="block mt-1">${errorMessage}</span>
+                    `);
+
+                    Utils.showMessage(errorMessage, 'error');
+                } finally {
+                    Utils.loading.hide(button);
                 }
             }
 

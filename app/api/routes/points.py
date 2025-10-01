@@ -4,7 +4,14 @@ from typing import Optional
 from ...core.database import get_db
 from ...api.deps import get_current_user, get_current_admin
 from ...services.points_service import points_service
-from ...schemas.points import PointsBalanceResponse, PointsRecordList, PointsOperation
+from ...services.points_voucher_service import points_voucher_service
+from ...schemas.points import (
+    PointsBalanceResponse,
+    PointsRecordList,
+    PointsOperation,
+    PointsVoucherRedeemRequest,
+    PointsVoucherRedeemResponse,
+)
 from ...schemas.response import ApiResponse
 
 router = APIRouter(prefix="/users/me/points", tags=["points"])
@@ -59,6 +66,29 @@ async def daily_signin(
         }
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/redeem", response_model=ApiResponse[PointsVoucherRedeemResponse])
+async def redeem_points_voucher(
+    payload: PointsVoucherRedeemRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user = Depends(get_current_user),
+):
+    try:
+        voucher, balance = await points_voucher_service.redeem_voucher(
+            db,
+            code=payload.code,
+            user_id=current_user.id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    response = PointsVoucherRedeemResponse(
+        voucher=voucher,
+        added_points=voucher.value,
+        balance=balance,
+    )
+    return ApiResponse(code=0, message="积分券兑换成功", data=response)
 
 
 # 管理员积分操作路由

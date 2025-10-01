@@ -70,7 +70,15 @@ const CONFIG = {
         // 积分相关
         POINTS: '/api/v1/points',
         POINTS_BALANCE: '/users/me/points/balance',
-        POINTS_RECORDS: '/users/me/points/records'
+        POINTS_RECORDS: '/users/me/points/records',
+        POINTS_REDEEM: '/users/me/points/redeem',
+
+        // 积分券（超级管理员）
+        POINTS_VOUCHERS: '/admin/points/vouchers',
+        POINTS_VOUCHERS_BATCH: '/admin/points/vouchers/batch',
+        POINTS_VOUCHER_BY_ID: '/admin/points/vouchers/:id',
+        POINTS_VOUCHER_ENABLE: '/admin/points/vouchers/:id/enable',
+        POINTS_VOUCHER_DISABLE: '/admin/points/vouchers/:id/disable'
     },
     
     // 本地存储键名

@@ -291,6 +291,63 @@ class ApiService {
         return this.get(CONFIG.ENDPOINTS.POINTS_RECORDS, { queryParams });
     }
 
+    async redeemPointsVoucher(code) {
+        return this.post(CONFIG.ENDPOINTS.POINTS_REDEEM, { code });
+    }
+
+    // 积分券（超级管理员）
+    async getPointsVouchers({
+        page = 1,
+        limit = 20,
+        status = null,
+        batchId = null,
+        search = null,
+    } = {}) {
+        const queryParams = { page, limit };
+        if (status && status !== 'all') {
+            queryParams.status = status;
+        }
+        if (batchId) {
+            queryParams.batchId = batchId;
+        }
+        if (search) {
+            queryParams.search = search;
+        }
+        return this.get(CONFIG.ENDPOINTS.POINTS_VOUCHERS, { queryParams });
+    }
+
+    async getPointsVoucherById(voucherId) {
+        return this.get(CONFIG.ENDPOINTS.POINTS_VOUCHER_BY_ID, {
+            urlParams: { id: voucherId }
+        });
+    }
+
+    async createPointsVoucher(data) {
+        return this.post(CONFIG.ENDPOINTS.POINTS_VOUCHERS, data);
+    }
+
+    async createPointsVouchersBatch(data) {
+        return this.post(CONFIG.ENDPOINTS.POINTS_VOUCHERS_BATCH, data);
+    }
+
+    async enablePointsVoucher(voucherId) {
+        return this.post(CONFIG.ENDPOINTS.POINTS_VOUCHER_ENABLE, null, {
+            urlParams: { id: voucherId }
+        });
+    }
+
+    async disablePointsVoucher(voucherId) {
+        return this.post(CONFIG.ENDPOINTS.POINTS_VOUCHER_DISABLE, null, {
+            urlParams: { id: voucherId }
+        });
+    }
+
+    async deletePointsVoucher(voucherId) {
+        return this.delete(CONFIG.ENDPOINTS.POINTS_VOUCHER_BY_ID, {
+            urlParams: { id: voucherId }
+        });
+    }
+
     // 获取活动列表
     async getActivities(
         page = 1,

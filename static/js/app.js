@@ -220,24 +220,37 @@ class App {
 
     // 根据权限更新导航显示
     updateRoleProtectedLinks() {
-        const links = [
-            document.getElementById('navUsersLink'),
-            document.getElementById('mobileNavUsersLink'),
+        const role = this.currentUser?.role ? String(this.currentUser.role).toLowerCase() : '';
+
+        const linkConfigs = [
+            {
+                elements: [
+                    document.getElementById('navUsersLink'),
+                    document.getElementById('mobileNavUsersLink'),
+                ],
+                allowedRoles: new Set(['admin', 'super_admin']),
+            },
+            {
+                elements: [
+                    document.getElementById('navVouchersLink'),
+                    document.getElementById('mobileNavVouchersLink'),
+                ],
+                allowedRoles: new Set(['super_admin']),
+            },
         ];
 
-        const role = this.currentUser?.role ? String(this.currentUser.role).toLowerCase() : '';
-        const allowedRoles = new Set(['admin', 'super_admin']);
-        const shouldShow = allowedRoles.has(role);
-
-        links.forEach(link => {
-            if (!link) {
-                return;
-            }
-            if (shouldShow) {
-                link.classList.remove('hidden');
-            } else {
-                link.classList.add('hidden');
-            }
+        linkConfigs.forEach(({ elements, allowedRoles }) => {
+            const shouldShow = allowedRoles.has(role);
+            elements.forEach(link => {
+                if (!link) {
+                    return;
+                }
+                if (shouldShow) {
+                    link.classList.remove('hidden');
+                } else {
+                    link.classList.add('hidden');
+                }
+            });
         });
 
         this.highlightActiveNav();

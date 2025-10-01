@@ -2,6 +2,9 @@ from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
 
+from .points_voucher import PointsVoucherDetail
+from .response import CamelModel
+
 
 class PointsBalanceResponse(BaseModel):
     """积分余额响应"""
@@ -39,3 +42,15 @@ class PointsOperation(BaseModel):
     amount: int = Field(..., description="积分数量")
     type: str = Field(..., description="操作类型")
     description: str = Field(..., description="操作描述")
+
+
+class PointsVoucherRedeemRequest(CamelModel):
+    """积分券兑换请求"""
+    code: str = Field(..., description="积分券兑换码")
+
+
+class PointsVoucherRedeemResponse(CamelModel):
+    """积分券兑换响应"""
+    voucher: PointsVoucherDetail = Field(..., description="积分券详情")
+    added_points: int = Field(..., alias="addedPoints", description="增加的积分数量")
+    balance: int = Field(..., description="兑换后的积分余额")
