@@ -106,6 +106,131 @@ body {
     background-color: rgba(22, 163, 74, 0.12);
 }
 
+.filter-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.85rem 1.1rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(226, 232, 240, 1);
+    background-color: #fff;
+    color: rgba(30, 41, 59, 0.8);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.25s ease;
+    text-align: left;
+}
+
+.filter-card:hover {
+    border-color: rgba(22, 163, 74, 0.35);
+    box-shadow: 0 12px 24px -10px rgba(30, 41, 59, 0.3);
+    transform: translateY(-3px);
+}
+
+.filter-card.active {
+    border-color: rgba(22, 163, 74, 0.55);
+    background: linear-gradient(135deg, rgba(22, 163, 74, 0.12), rgba(16, 185, 129, 0.08));
+    color: rgba(22, 101, 52, 1);
+    box-shadow: 0 16px 32px -12px rgba(15, 118, 110, 0.35);
+}
+
+.filter-card.filter-card-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+.filter-card-count {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: rgba(30, 41, 59, 0.85);
+}
+
+.filter-card-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: rgba(71, 85, 105, 1);
+}
+
+.participants-container {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(22, 163, 74, 0.5) rgba(226, 232, 240, 0.9);
+}
+
+.participants-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.participants-container::-webkit-scrollbar-track {
+    background: rgba(248, 250, 252, 1);
+    border-radius: 9999px;
+}
+
+.participants-container::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, rgba(22, 163, 74, 0.9), rgba(16, 185, 129, 0.75));
+    border-radius: 9999px;
+}
+
+.participant-card {
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.participant-card:hover {
+    border-color: rgba(22, 163, 74, 0.4);
+    box-shadow: 0 12px 24px -12px rgba(22, 163, 74, 0.35);
+}
+
+.owner-reward-panel {
+    background: rgba(248, 250, 252, 0.9);
+    border-radius: 1rem;
+    border: 1px dashed rgba(148, 163, 184, 0.8);
+}
+
+.owner-reward-panel select,
+.owner-reward-panel input {
+    background-color: #fff;
+}
+
+.reward-grade-select {
+    min-width: 210px;
+}
+
+.reward-summary-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 9999px;
+    background: rgba(22, 163, 74, 0.1);
+    color: rgba(22, 101, 52, 1);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.highlight-ring {
+    animation: highlightPulse 1.8s ease forwards;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.4), 0 10px 30px -15px rgba(16, 185, 129, 0.6);
+}
+
+@keyframes highlightPulse {
+    0% {
+        transform: scale(0.98);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+    }
+    50% {
+        transform: scale(1.01);
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.0);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+
 /* 滚动条样式 */
 ::-webkit-scrollbar {
     width: 8px;

@@ -88,7 +88,7 @@ class Utils {
         const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{6,}$/;
         return {
             isValid: passwordRegex.test(password),
-            message: password.length < 6 ? '密码至少需要6位' : 
+            message: password.length < 6 ? '密码至少需要6位' :
                     !passwordRegex.test(password) ? '密码需要包含字母和数字' : ''
         };
     }
@@ -365,6 +365,129 @@ class Utils {
             delete element.dataset.originalText;
         }
     };
+
+    // 数值格式化
+    static formatNumber(value, {
+        minimumFractionDigits = 0,
+        maximumFractionDigits = 2,
+    } = {}) {
+        const num = this.coerceNumber(value, 0);
+
+        try {
+            return new Intl.NumberFormat('zh-CN', {
+                minimumFractionDigits,
+                maximumFractionDigits,
+            }).format(num);
+        } catch (error) {
+            const digits = Math.min(Math.max(maximumFractionDigits, 0), 4);
+            return num.toFixed(digits);
+        }
+    }
+
+    static formatPoints(value, { withUnit = true } = {}) {
+        const normalized = this.coerceNumber(value, 0);
+        const formatted = this.formatNumber(normalized, {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2,
+        });
+        return withUnit ? `${formatted} 积分` : formatted;
+    }
+
+    static formatRatio(ratio) {
+        const normalized = this.normalizeRatio(ratio);
+        const percentage = normalized * 100;
+        const hasFraction = Math.abs(percentage % 1) > 1e-6;
+        return `${percentage.toFixed(hasFraction ? 1 : 0)}%`;
+    }
+
+    static clamp(value, min, max) {
+        if (typeof value !== 'number' || Number.isNaN(value)) {
+            return min;
+        }
+        if (typeof min === 'number') {
+            value = Math.max(value, min);
+        }
+        if (typeof max === 'number') {
+            value = Math.min(value, max);
+        }
+        return value;
+    }
+
+    static parseInteger(value, defaultValue = null) {
+        if (!this.hasValue(value) || value === '') {
+            return defaultValue;
+        }
+        const parsed = Number.parseInt(String(value).trim(), 10);
+        return Number.isNaN(parsed) ? defaultValue : parsed;
+    }
+
+    static parseFloat(value, defaultValue = null) {
+        if (!this.hasValue(value) || value === '') {
+            return defaultValue;
+        }
+        const parsed = Number.parseFloat(String(value).trim());
+        return Number.isNaN(parsed) ? defaultValue : parsed;
+    }
+
+    static hasValue(value) {
+        return value !== null && value !== undefined;
+    }
+
+    static coerceNumber(value, defaultValue = 0) {
+        if (typeof value === 'number') {
+            return Number.isFinite(value) ? value : defaultValue;
+        }
+
+        if (typeof value === 'string') {
+            const normalized = value.replace(/,/g, '').trim();
+            if (!normalized) {
+                return defaultValue;
+            }
+            const parsed = Number(normalized);
+            return Number.isFinite(parsed) ? parsed : defaultValue;
+        }
+
+        if (typeof value === 'boolean') {
+            return value ? 1 : 0;
+        }
+
+        if (value instanceof Date) {
+            const timestamp = value.getTime();
+            return Number.isFinite(timestamp) ? timestamp : defaultValue;
+        }
+
+        return defaultValue;
+    }
+
+    static toPositiveInteger(value, defaultValue = 0) {
+        const num = Math.floor(this.coerceNumber(value, defaultValue));
+        return Number.isFinite(num) && num >= 0 ? num : defaultValue;
+    }
+
+    static normalizeRatio(value, { min = 0, max = 1 } = {}) {
+        let ratio = this.coerceNumber(value, min);
+        if (!Number.isFinite(ratio)) {
+            ratio = min;
+        }
+        return this.clamp(ratio, min, max);
+    }
+
+    static formatPointsCompact(value, { decimals = 1, withUnit = true } = {}) {
+        const num = this.coerceNumber(value, 0);
+        const abs = Math.abs(num);
+
+        if (abs >= 10000) {
+            const formatted = (num / 10000).toFixed(decimals);
+            return withUnit ? `${formatted} 万积分` : `${formatted} 万`;
+        }
+
+        if (abs >= 1000) {
+            const formatted = (num / 1000).toFixed(decimals);
+            return withUnit ? `${formatted} 千积分` : `${formatted} 千`;
+        }
+
+        return this.formatPoints(num, { withUnit });
+    }
 }
 
 // 导出工具类

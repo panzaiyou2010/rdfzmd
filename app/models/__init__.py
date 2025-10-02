@@ -2,7 +2,7 @@ from .user import User
 from .refresh_token import RefreshToken
 from .points import PointsAccount, PointsRecord
 from .points_voucher import PointsVoucher, PointsVoucherStatus
-from .event import Event, EventCategory, EventParticipant
+from .event import Event, EventCategory, EventParticipant, EventRewardTransaction
 
 __all__ = [
 	"User",
@@ -14,4 +14,5 @@ __all__ = [
 	"Event",
 	"EventCategory",
 	"EventParticipant",
+	"EventRewardTransaction",
 ]

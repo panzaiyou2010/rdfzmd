@@ -13,6 +13,7 @@ class PointsAccount(BaseModel):
 
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), unique=True, index=True)
     balance: Mapped[int] = mapped_column(Integer, default=0, comment="积分余额")
+    frozen_balance: Mapped[int] = mapped_column(Integer, default=0, comment="冻结积分")
     
     # 关联用户
     user: Mapped["User"] = relationship("User", back_populates="points_account")

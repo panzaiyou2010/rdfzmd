@@ -9,6 +9,10 @@ class PointsService:
     async def get_balance(self, db: AsyncSession, user_id: str) -> int:
         """获取用户积分余额"""
         return await points_repository.get_balance(db, user_id)
+
+    async def get_available_balance(self, db: AsyncSession, user_id: str) -> int:
+        """获取可用积分（扣除冻结额）"""
+        return await points_repository.get_available_balance(db, user_id)
     
     async def add_points(
         self, 
@@ -86,6 +90,84 @@ class PointsService:
         """任务奖励"""
         description = f"完成任务：{task_name}"
         return await self.add_points(db, user_id, reward_amount, "task", description)
+
+    async def freeze_points(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        amount: int,
+        *,
+        type: str = "event_reward_freeze",
+        description: str = "冻结积分",
+        commit: bool = True,
+    ) -> Optional[PointsRecordSchema]:
+        record = await points_repository.freeze_points(
+            db,
+            user_id,
+            amount,
+            type=type,
+            description=description,
+            commit=commit,
+        )
+        if record:
+            return PointsRecordSchema.model_validate(record)
+        return None
+
+    async def unfreeze_points(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        amount: int,
+        *,
+        type: str = "event_reward_unfreeze",
+        description: str = "释放冻结积分",
+        commit: bool = True,
+    ) -> Optional[PointsRecordSchema]:
+        record = await points_repository.unfreeze_points(
+            db,
+            user_id,
+            amount,
+            type=type,
+            description=description,
+            commit=commit,
+        )
+        if record:
+            return PointsRecordSchema.model_validate(record)
+        return None
+
+    async def transfer_between_users(
+        self,
+        db: AsyncSession,
+        from_user_id: str,
+        to_user_id: str,
+        amount: int,
+        *,
+        type_out: str,
+        type_in: str,
+        description_out: str,
+        description_in: str,
+        unfreeze_amount: int = 0,
+        commit: bool = True,
+    ) -> Optional[tuple[PointsRecordSchema, PointsRecordSchema]]:
+        result = await points_repository.transfer_between_users(
+            db,
+            from_user_id,
+            to_user_id,
+            amount,
+            type_out=type_out,
+            type_in=type_in,
+            description_out=description_out,
+            description_in=description_in,
+            unfreeze_amount=unfreeze_amount,
+            commit=commit,
+        )
+        if not result:
+            return None
+        out_record, in_record = result
+        return (
+            PointsRecordSchema.model_validate(out_record),
+            PointsRecordSchema.model_validate(in_record),
+        )
 
 
 points_service = PointsService()

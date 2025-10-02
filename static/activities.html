@@ -280,6 +280,87 @@
                         </select>
                     </div>
                 </div>
+
+                    <div class="mt-6 border border-gray-200 rounded-2xl bg-white shadow-sm">
+                        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-5 py-4 border-b border-gray-100">
+                            <div>
+                                <h4 class="text-lg font-semibold text-gray-900">积分奖励配置</h4>
+                                <p class="text-sm text-gray-500">启用积分奖励后，系统将在活动创建时冻结对应积分额度。</p>
+                            </div>
+                            <label for="rewardEnableToggle" class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                <span class="text-sm font-medium text-gray-600">启用积分奖励</span>
+                                <input type="checkbox" id="rewardEnableToggle" class="w-5 h-5 text-primary border-gray-300 rounded focus:ring-primary">
+                            </label>
+                        </div>
+
+                        <div id="rewardConfigPanel" class="hidden px-5 py-5 space-y-6 bg-gray-50/80">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="rewardBasePoints" class="block text-sm font-medium text-gray-700 mb-1">基础积分</label>
+                                    <input id="rewardBasePoints" type="number" min="1" step="1" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="为每位参与者预设的基础积分">
+                                    <p class="text-xs text-gray-500 mt-2">基础积分 × 档位比例 = 实际发放积分，提交时至少需为 1。</p>
+                                </div>
+                                <div>
+                                    <span class="block text-sm font-medium text-gray-700 mb-1">预计冻结额度</span>
+                                    <div class="flex items-center gap-2 px-4 py-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50 text-emerald-700">
+                                        <i class="fa fa-snowflake-o" aria-hidden="true"></i>
+                                        <span id="rewardFreezePreview" class="font-medium">0 积分</span>
+                                    </div>
+                                    <p class="text-xs text-emerald-600 mt-1">按“基础积分 × 最大人数”估算，仅供参考，最终额度以后端计算为准。</p>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl border border-gray-200 bg-white">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-4 py-3 border-b border-gray-100">
+                                    <div>
+                                        <h5 class="text-sm font-semibold text-gray-900">奖励档位</h5>
+                                        <p class="text-xs text-gray-500">可根据表现发放不同档位积分，档位比例将与基础积分相乘。</p>
+                                    </div>
+                                    <button type="button" id="addRewardGradeButton" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">
+                                        <i class="fa fa-plus" aria-hidden="true"></i>
+                                        新增档位
+                                    </button>
+                                </div>
+                                <div class="p-4 space-y-3" id="rewardGradesContainer"></div>
+                                <div id="rewardGradesEmpty" class="px-4 py-6 text-center text-sm text-gray-500 border-t border-gray-100">
+                                    暂无档位，请点击上方“新增档位”进行配置。
+                                </div>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="flex items-start gap-3">
+                                    <input type="checkbox" id="rewardReturnToggle" class="mt-1 h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary">
+                                    <div>
+                                        <label for="rewardReturnToggle" class="text-sm font-medium text-gray-700">允许参与者退回奖励</label>
+                                        <p class="text-xs text-gray-500">启用后，参与者可在发放后主动退回积分，组织者可再次发放。</p>
+                                    </div>
+                                </div>
+
+                                <div id="rewardReturnFields" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+                                    <div>
+                                        <label for="rewardReturnDeadline" class="block text-sm font-medium text-gray-700 mb-1">退回截止天数（可选）</label>
+                                        <input id="rewardReturnDeadline" type="number" min="1" step="1" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="例如：7">
+                                        <p class="text-xs text-gray-500 mt-1">留空则不限时，达到截止天数后将禁止退回。</p>
+                                    </div>
+                                    <div class="flex items-start gap-3">
+                                        <input type="checkbox" id="rewardAutoRefreezeToggle" class="mt-1 h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary" checked>
+                                        <div>
+                                            <label for="rewardAutoRefreezeToggle" class="text-sm font-medium text-gray-700">退回后自动重新冻结额度</label>
+                                            <p class="text-xs text-gray-500">启用后，退回积分会重新冻结，保证后续再次发放时余额充足。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl bg-blue-50 border border-blue-100 px-4 py-3 text-sm text-blue-700 flex items-start gap-3">
+                                <i class="fa fa-lightbulb-o mt-0.5" aria-hidden="true"></i>
+                                <div>
+                                    <p class="font-medium">积分奖励发放请前往活动详情页的“奖励管理”面板操作。</p>
+                                    <p class="mt-1">提交后即可在奖励面板按照档位自动计算，亦可按需自定义积分。</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="flex justify-end space-x-3 px-6 py-4 border-t border-gray-100 bg-white">
                     <button type="button" id="cancelCreateActivity" class="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50">取消</button>
@@ -309,6 +390,9 @@
                 this.currentUser = null;
                 this.currentUserId = null;
                 this.eventCache = new Map();
+                this.deepLinkActivityId = this.extractActivityIdFromUrl();
+                this.deepLinkHandled = false;
+                this.pendingHighlightActivityId = null;
 
                 this.createActivityButton = document.getElementById('createActivityButton');
                 this.createActivityModal = document.getElementById('createActivityModal');
@@ -320,6 +404,21 @@
                 this.ownedFilterCard = document.getElementById('ownedActivitiesCard');
 
                 this.submitCreateActivityButton = document.getElementById('submitCreateActivity');
+
+                this.rewardUI = {
+                    enableToggle: document.getElementById('rewardEnableToggle'),
+                    panel: document.getElementById('rewardConfigPanel'),
+                    basePoints: document.getElementById('rewardBasePoints'),
+                    freezePreview: document.getElementById('rewardFreezePreview'),
+                    gradesContainer: document.getElementById('rewardGradesContainer'),
+                    gradesEmpty: document.getElementById('rewardGradesEmpty'),
+                    addGradeButton: document.getElementById('addRewardGradeButton'),
+                    returnToggle: document.getElementById('rewardReturnToggle'),
+                    returnFields: document.getElementById('rewardReturnFields'),
+                    returnDeadline: document.getElementById('rewardReturnDeadline'),
+                    autoRefreezeToggle: document.getElementById('rewardAutoRefreezeToggle'),
+                    maxParticipantsInput: document.getElementById('createActivityMaxParticipants')
+                };
 
                 this.init();
             }
@@ -337,6 +436,8 @@
                     this.searchQuery = e.target.value.trim();
                     this.filterAndDisplayActivities();
                 }, 300));
+
+                this.initRewardConfigUI();
 
                 if (this.filterCards.length) {
                     this.filterCards.forEach(card => {
@@ -404,6 +505,690 @@
                 });
             }
 
+            extractActivityIdFromUrl() {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const rawId = params.get('id');
+                    if (!rawId) {
+                        return null;
+                    }
+                    const normalized = rawId.trim();
+                    return normalized ? normalized : null;
+                } catch (error) {
+                    console.warn('Failed to parse activity id from URL', error);
+                    return null;
+                }
+            }
+
+            clearDeepLinkFromUrl() {
+                if (!window.history || !window.history.replaceState) {
+                    return;
+                }
+
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.delete('id');
+                    window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+                } catch (error) {
+                    console.warn('Failed to clear activity id from URL', error);
+                }
+            }
+
+            highlightActivityCard(activityId) {
+                if (!activityId) {
+                    return;
+                }
+
+                const card = document.querySelector(`.activity-card[data-activity-id="${activityId}"]`);
+                if (!card) {
+                    return;
+                }
+
+                card.classList.add('ring-2', 'ring-offset-2', 'ring-primary', 'animate-pulse', 'highlight-ring');
+                card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+
+                window.setTimeout(() => {
+                    card.classList.remove('animate-pulse');
+                }, 2000);
+
+                window.setTimeout(() => {
+                    card.classList.remove('ring-2', 'ring-offset-2', 'ring-primary', 'highlight-ring');
+                }, 4000);
+            }
+
+            initRewardConfigUI() {
+                const reward = this.rewardUI;
+                if (!reward) {
+                    return;
+                }
+
+                const { enableToggle, panel, addGradeButton, gradesContainer, returnToggle, basePoints, maxParticipantsInput } = reward;
+
+                if (enableToggle && panel) {
+                    enableToggle.addEventListener('change', () => {
+                        const visible = !!enableToggle.checked;
+                        if (visible) {
+                            panel.classList.remove('hidden');
+                            if (gradesContainer && !gradesContainer.querySelector('.reward-grade-row')) {
+                                const defaultRow = this.createRewardGradeRow({ label: '标准档', ratio: 1 });
+                                if (defaultRow) {
+                                    gradesContainer.appendChild(defaultRow);
+                                }
+                            }
+                            this.updateRewardGradesEmptyState();
+                            this.updateRewardFreezePreview();
+                        } else {
+                            panel.classList.add('hidden');
+                        }
+                    });
+                }
+
+                if (addGradeButton && gradesContainer) {
+                    addGradeButton.addEventListener('click', () => {
+                        const row = this.createRewardGradeRow();
+                        if (row) {
+                            gradesContainer.appendChild(row);
+                            this.updateRewardGradesEmptyState();
+                        }
+                    });
+                }
+
+                if (gradesContainer) {
+                    gradesContainer.addEventListener('click', (event) => {
+                        const target = event.target;
+                        if (!target) {
+                            return;
+                        }
+                        const removeButton = target.closest ? target.closest('.remove-grade-btn') : null;
+                        if (removeButton) {
+                            const row = removeButton.closest('.reward-grade-row');
+                            if (row) {
+                                row.remove();
+                                this.updateRewardGradesEmptyState();
+                            }
+                        }
+                    });
+
+                    gradesContainer.addEventListener('input', (event) => {
+                        const input = event.target;
+                        if (input && input.classList.contains('grade-ratio')) {
+                            let value = Number.parseFloat(input.value);
+                            if (Number.isNaN(value)) {
+                                input.value = '';
+                                return;
+                            }
+                            if (value < 0) value = 0;
+                            if (value > 1) value = 1;
+                            input.value = value;
+                        }
+                    });
+                }
+
+                if (returnToggle) {
+                    returnToggle.addEventListener('change', () => {
+                        this.toggleRewardReturnFields(!!returnToggle.checked);
+                    });
+                }
+
+                if (basePoints) {
+                    basePoints.addEventListener('input', () => this.updateRewardFreezePreview());
+                }
+
+                if (maxParticipantsInput) {
+                    maxParticipantsInput.addEventListener('input', () => this.updateRewardFreezePreview());
+                }
+
+                this.updateRewardGradesEmptyState();
+                this.toggleRewardReturnFields(false);
+                this.updateRewardFreezePreview();
+            }
+
+            createRewardGradeRow(grade = {}) {
+                const reward = this.rewardUI;
+                if (!reward || !reward.gradesContainer) {
+                    return null;
+                }
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3 reward-grade-row';
+                const rowId = grade.id || Utils.generateId(8);
+                row.dataset.gradeId = rowId;
+                row.innerHTML = `
+                    <input type="text" class="grade-label flex-1 px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="档位名称，如一等奖">
+                    <input type="number" min="0" max="1" step="0.01" class="grade-ratio w-24 px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="比例">
+                    <span class="text-gray-500">%</span>
+                    <button type="button" class="remove-grade-btn text-red-500 hover:text-red-700 px-2 py-1" title="删除"><i class="fa fa-trash"></i></button>
+                `;
+
+                const labelValue = typeof grade.label === 'string' ? grade.label : '';
+                const ratioValue = typeof grade.ratio === 'number' || typeof grade.ratio === 'string' ? grade.ratio : '';
+
+                const labelInput = row.querySelector('.grade-label');
+                if (labelInput) {
+                    labelInput.value = labelValue;
+                }
+
+                const ratioInput = row.querySelector('.grade-ratio');
+                if (ratioInput) {
+                    ratioInput.value = ratioValue;
+                }
+
+                return row;
+            }
+
+            updateRewardGradesEmptyState() {
+                const reward = this.rewardUI;
+                if (!reward || !reward.gradesEmpty) {
+                    return;
+                }
+                const hasGrades = reward.gradesContainer && reward.gradesContainer.querySelector('.reward-grade-row');
+                if (hasGrades) {
+                    reward.gradesEmpty.classList.add('hidden');
+                } else {
+                    reward.gradesEmpty.classList.remove('hidden');
+                }
+            }
+
+            toggleRewardReturnFields(visible) {
+                const reward = this.rewardUI;
+                if (!reward || !reward.returnFields) {
+                    return;
+                }
+                if (visible) {
+                    reward.returnFields.classList.remove('hidden');
+                } else {
+                    reward.returnFields.classList.add('hidden');
+                }
+            }
+
+            updateRewardFreezePreview() {
+                const reward = this.rewardUI;
+                if (!reward || !reward.freezePreview) {
+                    return;
+                }
+
+                const baseValue = reward.basePoints ? reward.basePoints.value : '';
+                const maxValue = reward.maxParticipantsInput ? reward.maxParticipantsInput.value : '';
+
+                const base = Utils.toPositiveInteger(baseValue, 0);
+                const max = Utils.toPositiveInteger(maxValue, 0);
+                const freeze = base > 0 && max > 0 ? base * max : 0;
+
+                reward.freezePreview.textContent = Utils.formatPoints(freeze);
+            }
+
+            resetRewardConfigUI() {
+                const reward = this.rewardUI;
+                if (!reward) {
+                    return;
+                }
+
+                if (reward.enableToggle) {
+                    reward.enableToggle.checked = false;
+                }
+
+                if (reward.panel) {
+                    reward.panel.classList.add('hidden');
+                }
+
+                if (reward.basePoints) {
+                    reward.basePoints.value = '';
+                }
+
+                if (reward.freezePreview) {
+                    reward.freezePreview.textContent = Utils.formatPoints(0);
+                }
+
+                if (reward.gradesContainer) {
+                    reward.gradesContainer.innerHTML = '';
+                }
+
+                this.updateRewardGradesEmptyState();
+
+                if (reward.returnToggle) {
+                    reward.returnToggle.checked = false;
+                }
+
+                this.toggleRewardReturnFields(false);
+
+                if (reward.returnDeadline) {
+                    reward.returnDeadline.value = '';
+                }
+
+                if (reward.autoRefreezeToggle) {
+                    reward.autoRefreezeToggle.checked = true;
+                }
+            }
+
+            collectRewardConfig() {
+                const reward = this.rewardUI;
+                if (!reward || !reward.enableToggle || !reward.enableToggle.checked) {
+                    return null;
+                }
+                const basePoints = Utils.toPositiveInteger(reward.basePoints ? reward.basePoints.value : '', null);
+                if (!Utils.hasValue(basePoints) || basePoints < 1) {
+                    Utils.showMessage('请填写有效的基础积分，至少为 1', 'error');
+                    if (reward.basePoints) {
+                        reward.basePoints.focus();
+                    }
+                    return false;
+                }
+
+                const grades = [];
+                if (reward.gradesContainer) {
+                    reward.gradesContainer.querySelectorAll('.reward-grade-row').forEach((row) => {
+                        const labelInput = row.querySelector('.grade-label');
+                        const ratioInput = row.querySelector('.grade-ratio');
+                        const gradeId = row.dataset.gradeId || Utils.generateId(8);
+                        const label = labelInput ? labelInput.value.trim() : '';
+                        const ratioRaw = ratioInput ? ratioInput.value : '';
+
+                        if (!label) {
+                            return;
+                        }
+
+                        const ratio = Utils.normalizeRatio(ratioRaw);
+                        if (ratio <= 0) {
+                            return;
+                        }
+                        grades.push({
+                            id: gradeId,
+                            label,
+                            ratio: Number(ratio.toFixed(4))
+                        });
+                    });
+                }
+
+                if (!grades.length) {
+                    Utils.showMessage('请至少配置一个有效的积分档位，并填写档位名称与比例', 'error');
+                    return false;
+                }
+
+                const allowReturn = reward.returnToggle ? !!reward.returnToggle.checked : false;
+                let returnDeadline = null;
+
+                if (allowReturn && reward.returnDeadline) {
+                    const deadlineValue = reward.returnDeadline.value;
+                    if (deadlineValue !== '') {
+                        const parsedDeadline = Utils.parseInteger(deadlineValue, null);
+                        if (parsedDeadline === null || parsedDeadline <= 0) {
+                            Utils.showMessage('退回截止天数需为正整数', 'error');
+                            reward.returnDeadline.focus();
+                            return false;
+                        }
+                        returnDeadline = parsedDeadline;
+                    }
+                }
+
+                return {
+                    enablePointsReward: true,
+                    rewardBasePoints: basePoints,
+                    rewardGradeScheme: grades.map((grade) => ({
+                        id: grade.id || Utils.generateId(8),
+                        label: grade.label,
+                        ratio: grade.ratio,
+                    })),
+                    rewardReturnPolicy: allowReturn ? {
+                        enabled: true,
+                        autoRefreeze: reward.autoRefreezeToggle ? !!reward.autoRefreezeToggle.checked : false,
+                        deadlineDays: returnDeadline,
+                    } : {
+                        enabled: false,
+                        autoRefreeze: reward.autoRefreezeToggle ? !!reward.autoRefreezeToggle.checked : false,
+                        deadlineDays: null,
+                    }
+                };
+            }
+
+            normalizeRewardBasePoints(value) {
+                if (typeof value === 'number') {
+                    return Number.isFinite(value) ? value : 0;
+                }
+                const parsed = Number.parseFloat(value);
+                return Number.isFinite(parsed) ? parsed : 0;
+            }
+
+            computeGradeRewardPoints(activity, ratioInput) {
+                const basePointsValue = this.normalizeRewardBasePoints(activity?.rewardBasePoints);
+                const ratioValue = typeof ratioInput === 'number'
+                    ? ratioInput
+                    : Number.parseFloat(ratioInput) || 0;
+
+                const rawPoints = basePointsValue * ratioValue;
+                let computedPoints = Math.round(rawPoints);
+
+                if (rawPoints > 0 && computedPoints < 1) {
+                    computedPoints = 1;
+                }
+
+                if (!Number.isFinite(computedPoints) || computedPoints < 0) {
+                    computedPoints = 0;
+                }
+
+                return {
+                    basePointsValue,
+                    ratioValue,
+                    rawPoints,
+                    computedPoints,
+                };
+            }
+
+            renderActivityRewardHighlights(activity) {
+                if (!activity || !activity.enablePointsReward) {
+                    return '';
+                }
+
+                const basePointsValue = this.normalizeRewardBasePoints(activity.rewardBasePoints);
+                const basePoints = Utils.formatPoints(basePointsValue);
+                const gradeCount = Array.isArray(activity.rewardGradeScheme) ? activity.rewardGradeScheme.length : 0;
+                const frozenPoints = activity.rewardFrozenPoints ? Utils.formatPointsCompact(activity.rewardFrozenPoints) : null;
+                const allowReturn = !!(activity.rewardReturnPolicy && activity.rewardReturnPolicy.enabled);
+
+                return `
+                    <div class="mt-4 bg-primary/5 border border-primary/10 text-primary/90 rounded-lg px-3 py-2 text-xs">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="inline-flex items-center gap-1 font-medium">
+                                <i class="fa fa-star"></i>
+                                ${basePoints}
+                            </span>
+                            ${gradeCount ? `<span class="inline-flex items-center gap-1">
+                                <i class="fa fa-layer-group"></i>
+                                ${gradeCount} 个档位
+                            </span>` : ''}
+                            <span class="inline-flex items-center gap-1">
+                                <i class="fa ${allowReturn ? 'fa-undo' : 'fa-ban'}"></i>
+                                ${allowReturn ? '支持退回' : '不可退回'}
+                            </span>
+                        </div>
+                        ${frozenPoints ? `<p class="mt-1 text-[11px] text-primary/70">已冻结额度约 ${frozenPoints}</p>` : ''}
+                    </div>
+                `;
+            }
+
+            renderRewardSummary(activity, { isOwner } = {}) {
+                if (!activity.enablePointsReward) {
+                    return '';
+                }
+
+                const basePointsValue = this.normalizeRewardBasePoints(activity.rewardBasePoints);
+                const basePoints = Utils.formatPoints(basePointsValue);
+                const frozen = Utils.formatPointsCompact(activity.rewardFrozenPoints || 0);
+                const grades = Array.isArray(activity.rewardGradeScheme) ? activity.rewardGradeScheme : [];
+                const returnPolicy = activity.rewardReturnPolicy || {};
+                const allowReturn = !!returnPolicy.enabled;
+                const deadlineText = returnPolicy.deadlineDays ? `${returnPolicy.deadlineDays} 天内可退回` : '不限时退回';
+
+                return `
+                    <div class="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+                        <div class="flex items-center gap-2 text-primary">
+                            <i class="fa fa-gift"></i>
+                            <h4 class="font-semibold">积分奖励配置</h4>
+                            ${isOwner ? '<span class="badge badge-info">管理员可在下方管理发放</span>' : ''}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-gray-600">
+                            <div class="flex items-center gap-2">
+                                <i class="fa fa-database text-primary"></i>
+                                <span>基础积分：<span class="font-medium text-gray-900">${basePoints}</span></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa fa-snowflake-o text-primary"></i>
+                                <span>已冻结额度：<span class="font-medium text-gray-900">${frozen}</span></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa fa-undo text-primary"></i>
+                                <span>退回策略：<span class="font-medium text-gray-900">${allowReturn ? deadlineText : '不允许退回'}</span></span>
+                            </div>
+                        </div>
+                        ${grades.length ? `
+                            <div class="bg-white border border-primary/10 rounded-lg p-3 text-sm">
+                                <p class="text-gray-500 mb-2">奖励档位：</p>
+                                <div class="flex flex-wrap gap-2">
+                                    ${grades.map(grade => {
+                                        const { ratioValue, computedPoints, rawPoints } = this.computeGradeRewardPoints(activity, grade.ratio);
+                                        const requiresCustom = rawPoints > 0 && rawPoints < 1;
+                                        return `<span class="badge badge-light flex items-center gap-2">
+                                            <i class="fa fa-layer-group text-primary"></i>
+                                            <span>${grade.label}</span>
+                                            <span class="text-gray-400">${Utils.formatRatio(ratioValue)} ≈ ${Utils.formatPoints(computedPoints)}${requiresCustom ? '（最少 1 积分）' : ''}</span>
+                                        </span>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            renderParticipantRewardStatus(participant) {
+                const status = (participant.rewardStatus || '').toLowerCase();
+                const statusMap = {
+                    awarded: { label: '已发放', className: 'badge-success' },
+                    pending: { label: '未发放', className: 'badge-warning' },
+                    returned: { label: '已退回', className: 'badge-secondary' },
+                };
+                const config = statusMap[status] || { label: '未配置', className: 'badge-secondary' };
+                const awardedPoints = participant.awardedPoints ? Utils.formatPoints(participant.awardedPoints, { withUnit: true }) : null;
+                const gradeLabel = participant.rewardGrade ? `<span class="text-xs text-gray-400">${participant.rewardGrade}</span>` : '';
+                return `
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="badge ${config.className}">${config.label}</span>
+                        ${awardedPoints ? `<span class="text-sm text-gray-500">${awardedPoints}</span>` : ''}
+                        ${gradeLabel}
+                    </div>
+                `;
+            }
+
+            renderParticipantCard(participant, activity, { isOwner }) {
+                const user = participant.user || {};
+                const displayName = user.nickname || user.username || '匿名用户';
+                const avatar = user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
+                const joinedText = Utils.formatDate(participant.joinedAt, 'YYYY-MM-DD HH:mm');
+                const rewardEnabled = !!activity.enablePointsReward;
+                const allowReturn = !!(activity.rewardReturnPolicy && activity.rewardReturnPolicy.enabled);
+                const alreadyAwarded = (participant.rewardStatus || '').toLowerCase() === 'awarded';
+                const canReturn = allowReturn && alreadyAwarded && !participant.returnedAt;
+                const grades = Array.isArray(activity.rewardGradeScheme) ? activity.rewardGradeScheme : [];
+
+                const plannedPoints = participant.plannedPoints ? Utils.formatPoints(participant.plannedPoints, { withUnit: true }) : null;
+
+                return `
+                    <div class="participant-card border border-gray-200 rounded-xl p-3 bg-white flex flex-col gap-3" data-participant-id="${participant.id}">
+                        <div class="flex items-center gap-3">
+                            <img src="${avatar}" alt="${displayName}" class="w-10 h-10 rounded-full object-cover border border-gray-100">
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900 flex items-center gap-2">
+                                    ${displayName}
+                                </p>
+                                <p class="text-xs text-gray-400">${joinedText} 加入${plannedPoints ? ` · 预估 ${plannedPoints}` : ''}</p>
+                            </div>
+                            ${rewardEnabled ? this.renderParticipantRewardStatus(participant) : ''}
+                        </div>
+                        ${rewardEnabled && isOwner ? `
+                            <div class="bg-gray-50 border border-dashed border-gray-200 rounded-lg p-3 space-y-2 owner-reward-panel">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-center">
+                                    <label class="text-xs text-gray-500 md:col-span-1">选择档位</label>
+                                    <div class="md:col-span-2 flex flex-col gap-2">
+                                        <select class="reward-grade-select px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" data-participant-id="${participant.id}">
+                                            <option value="">请选择奖励档位</option>
+                                            ${grades.map(grade => {
+                                                const { ratioValue, computedPoints, rawPoints } = this.computeGradeRewardPoints(activity, grade.ratio);
+                                                const requiresMinimum = rawPoints > 0 && rawPoints < 1;
+                                                const note = requiresMinimum ? '（最少 1 积分）' : '';
+                                                return `<option value="${grade.id || ''}" data-computed-points="${computedPoints}" data-ratio="${ratioValue}" data-requires-minimum="${requiresMinimum}">${grade.label} · ${Utils.formatRatio(ratioValue)} · ${Utils.formatPoints(computedPoints)}${note}</option>`;
+                                            }).join('')}
+                                            <option value="__custom">自定义积分</option>
+                                        </select>
+                                        <div class="flex items-center gap-2 hidden" data-custom-points-wrapper="${participant.id}">
+                                            <input type="number" min="1" class="reward-custom-points w-32 px-3 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="自定义积分" data-participant-id="${participant.id}">
+                                            <span class="text-xs text-gray-400">输入正整数积分</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 justify-end">
+                                    ${!alreadyAwarded ? `
+                                        <button type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-white bg-primary hover:bg-primary/90" data-action="award-reward" data-participant-id="${participant.id}">
+                                            <i class="fa fa-paper-plane"></i>
+                                            发放奖励
+                                        </button>
+                                    ` : `<span class="text-xs text-emerald-600 inline-flex items-center gap-1">
+                                            <i class="fa fa-check-circle"></i>
+                                            已完成发放
+                                        </span>`}
+                                    ${canReturn ? `
+                                        <button type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-secondary bg-secondary/10 hover:bg-secondary/20" data-action="return-reward" data-participant-id="${participant.id}">
+                                            <i class="fa fa-undo"></i>
+                                            退回奖励
+                                        </button>
+                                    ` : ''}
+                                </div>
+                                ${participant.returnedAt ? `<p class="text-xs text-gray-400">已于 ${Utils.formatDate(participant.returnedAt, 'YYYY-MM-DD HH:mm')} 退回${participant.returnReason ? ` · 原因：${participant.returnReason}` : ''}</p>` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            renderParticipantsSection(participants, activity, { isOwner } = {}) {
+                if (!participants.length) {
+                    return `
+                        <div class="text-sm text-gray-400 py-2">
+                            还没有人报名，快来成为第一位参与者吧！
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="space-y-3">
+                        ${participants.map(participant => this.renderParticipantCard(participant, activity, { isOwner })).join('')}
+                    </div>
+                `;
+            }
+
+            bindRewardManagementEvents(modalContent, activity) {
+                if (!modalContent || !activity.enablePointsReward) {
+                    return;
+                }
+
+                modalContent.querySelectorAll('.reward-grade-select').forEach((select) => {
+                    select.addEventListener('change', () => {
+                        const participantId = select.dataset.participantId;
+                        const wrapper = modalContent.querySelector(`[data-custom-points-wrapper="${participantId}"]`);
+                        if (!wrapper) {
+                            return;
+                        }
+                        if (select.value === '__custom') {
+                            wrapper.classList.remove('hidden');
+                        } else {
+                            wrapper.classList.add('hidden');
+                        }
+                    });
+                });
+
+                modalContent.querySelectorAll('[data-action="award-reward"]').forEach((button) => {
+                    button.addEventListener('click', async () => {
+                        const participantId = button.dataset.participantId;
+                        const select = modalContent.querySelector(`.reward-grade-select[data-participant-id="${participantId}"]`);
+                        if (!select) {
+                            Utils.showMessage('请选择奖励档位', 'error');
+                            return;
+                        }
+
+                        const gradeId = select.value;
+                        let customAmount = null;
+
+                        if (!gradeId) {
+                            Utils.showMessage('请选择奖励档位', 'error');
+                            return;
+                        }
+
+                        if (gradeId === '__custom') {
+                            const customInput = modalContent.querySelector(`.reward-custom-points[data-participant-id="${participantId}"]`);
+                            const raw = customInput ? customInput.value : '';
+                            const parsed = Utils.parseInteger(raw, null);
+                            if (parsed === null || parsed <= 0) {
+                                Utils.showMessage('请输入有效的自定义积分（正整数）', 'error');
+                                if (customInput) customInput.focus();
+                                return;
+                            }
+                            customAmount = parsed;
+                        }
+
+                        const payload = {
+                            gradeId: gradeId && gradeId !== '__custom' ? gradeId : null,
+                            customAmount,
+                        };
+
+                        await this.handleAwardParticipant(activity.id, participantId, payload, button);
+                    });
+                });
+
+                modalContent.querySelectorAll('[data-action="return-reward"]').forEach((button) => {
+                    button.addEventListener('click', async () => {
+                        const participantId = button.dataset.participantId;
+                        const reason = prompt('退回原因（可选）');
+                        await this.handleReturnParticipantReward(activity.id, participantId, { reason }, button);
+                    });
+                });
+            }
+
+            async handleAwardParticipant(eventId, participantId, payload, triggerButton) {
+                if (triggerButton) {
+                    triggerButton.disabled = true;
+                    triggerButton.dataset.originalText = triggerButton.innerHTML;
+                    triggerButton.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 发放中...';
+                }
+
+                try {
+                    const response = await apiService.awardEventParticipant(eventId, participantId, payload);
+                    if (response.code !== 0) {
+                        throw new Error(response.message || '发放失败');
+                    }
+
+                    Utils.showMessage('奖励发放成功', 'success');
+                    this.eventCache.delete(String(eventId));
+                    await this.showActivityDetail(eventId);
+                } catch (error) {
+                    console.error('Failed to award participant:', error);
+                    const message = error?.data?.message || error?.message || '发放奖励失败，请稍后再试';
+                    Utils.showMessage(message, 'error');
+                } finally {
+                    if (triggerButton) {
+                        triggerButton.disabled = false;
+                        triggerButton.innerHTML = triggerButton.dataset.originalText || '发放奖励';
+                        delete triggerButton.dataset.originalText;
+                    }
+                }
+            }
+
+            async handleReturnParticipantReward(eventId, participantId, payload, triggerButton) {
+                if (triggerButton) {
+                    triggerButton.disabled = true;
+                    triggerButton.dataset.originalText = triggerButton.innerHTML;
+                    triggerButton.innerHTML = '<i class="fa fa-spinner fa-spin"></i> 处理中...';
+                }
+
+                try {
+                    const response = await apiService.returnEventReward(eventId, participantId, payload);
+                    if (response.code !== 0) {
+                        throw new Error(response.message || '退回失败');
+                    }
+
+                    Utils.showMessage('奖励已退回', 'success');
+                    this.eventCache.delete(String(eventId));
+                    await this.showActivityDetail(eventId);
+                } catch (error) {
+                    console.error('Failed to return reward:', error);
+                    const message = error?.data?.message || error?.message || '退回奖励失败，请稍后再试';
+                    Utils.showMessage(message, 'error');
+                } finally {
+                    if (triggerButton) {
+                        triggerButton.disabled = false;
+                        triggerButton.innerHTML = triggerButton.dataset.originalText || '退回奖励';
+                        delete triggerButton.dataset.originalText;
+                    }
+                }
+            }
+
             async resolveCurrentUser() {
                 const token = localStorage.getItem(CONFIG.STORAGE_KEYS.ACCESS_TOKEN);
                 if (!token) {
@@ -436,7 +1221,24 @@
                     const response = await apiService.getActivities(1, 100);
 
                     if (response.code === 0) {
-                        this.activities = (response.data?.items || []).map(event => ({ ...event }));
+                        const rawList = (() => {
+                            const payload = response.data;
+                            if (!payload) {
+                                return [];
+                            }
+                            if (Array.isArray(payload)) {
+                                return payload;
+                            }
+                            if (Array.isArray(payload.items)) {
+                                return payload.items;
+                            }
+                            if (Array.isArray(payload.list)) {
+                                return payload.list;
+                            }
+                            return [];
+                        })();
+
+                        this.activities = rawList.map(event => ({ ...event }));
                         this.eventCache.clear();
 
                         if (this.currentUserId) {
@@ -579,7 +1381,7 @@
                         startTime: 'startTime',
                         createdAt: 'createdAt',
                         participants: 'participantCount',
-                        points: 'participantCount',
+                        points: 'rewardBasePoints',
                     };
                     const targetField = sortFieldMap[field] || field;
 
@@ -592,7 +1394,7 @@
                         bValue = new Date(bValue || 0);
                     }
 
-                    if (targetField === 'participantCount' || targetField === 'maxParticipants') {
+                    if (targetField === 'participantCount' || targetField === 'maxParticipants' || targetField === 'rewardBasePoints') {
                         aValue = Number(aValue ?? 0);
                         bValue = Number(bValue ?? 0);
                     }
@@ -603,8 +1405,24 @@
 
                 this.filteredActivities = filtered;
                 this.totalPages = Math.ceil(filtered.length / this.pageSize);
-                this.currentPage = 1; // 重置到第一页
-                
+
+                let nextPage = 1;
+                if (this.deepLinkActivityId && !this.deepLinkHandled) {
+                    const targetIndex = this.filteredActivities.findIndex(activity => String(activity.id) === String(this.deepLinkActivityId));
+                    if (targetIndex >= 0) {
+                        nextPage = Math.floor(targetIndex / this.pageSize) + 1;
+                        this.pendingHighlightActivityId = this.deepLinkActivityId;
+                        this.deepLinkHandled = true;
+                    }
+                }
+
+                const maxPage = Math.max(this.totalPages, 1);
+                if (nextPage > maxPage) {
+                    nextPage = maxPage;
+                }
+
+                this.currentPage = nextPage;
+
                 this.displayActivities();
                 this.updatePagination();
                 this.updateActiveFilterCards();
@@ -657,12 +1475,25 @@
                 });
 
                 document.getElementById('pagination').classList.remove('hidden');
+
+                if (this.pendingHighlightActivityId) {
+                    const targetId = this.pendingHighlightActivityId;
+                    this.pendingHighlightActivityId = null;
+                    this.deepLinkActivityId = null;
+
+                    window.setTimeout(() => {
+                        this.highlightActivityCard(targetId);
+                        this.showActivityDetail(targetId);
+                        this.clearDeepLinkFromUrl();
+                    }, 150);
+                }
             }
 
             createActivityCard(activity) {
                 const status = this.getActivityStatus(activity);
                 const isJoined = this.userActivities.has(String(activity.id));
                 const isOwner = this.currentUserId && String(activity.ownerId) === String(this.currentUserId);
+                const rewardHighlights = this.renderActivityRewardHighlights(activity);
                 
                 const statusConfig = {
                     upcoming: { class: 'badge-warning', text: '即将开始' },
@@ -703,12 +1534,9 @@
                                         <i class="fa fa-users mr-2"></i>
                                         <span>${activity.participantCount || 0}/${activity.maxParticipants || '∞'} 人</span>
                                     </div>
-                                    ${activity.points ? `<div class="flex items-center text-primary font-medium">
-                                        <i class="fa fa-star mr-1"></i>
-                                        <span>${activity.points} 积分</span>
-                                    </div>` : ''}
                                 </div>
                             </div>
+                            ${rewardHighlights}
                         </div>
                     </div>
                 `;
@@ -783,34 +1611,8 @@
                     `;
                 })();
 
-                const participantsListHtml = (() => {
-                    if (!participants.length) {
-                        return `
-                            <div class="text-sm text-gray-400 py-2">
-                                还没有人报名，快来成为第一位参与者吧！
-                            </div>
-                        `;
-                    }
-
-                    return `
-                        <ul class="space-y-2 max-h-48 overflow-y-auto pr-2">
-                            ${participants.map(participant => {
-                                const user = participant.user || {};
-                                const displayName = user.nickname || user.username || '匿名用户';
-                                const avatar = user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
-                                return `
-                                    <li class="flex items-center gap-3 bg-gray-50 rounded-xl px-3 py-2">
-                                        <img src="${avatar}" alt="${displayName}" class="w-8 h-8 rounded-full object-cover">
-                                        <div class="flex-1">
-                                            <p class="text-sm font-medium text-gray-900">${displayName}</p>
-                                            <p class="text-xs text-gray-400">${Utils.formatDate(participant.joinedAt, 'YYYY-MM-DD HH:mm')} 加入</p>
-                                        </div>
-                                    </li>
-                                `;
-                            }).join('')}
-                        </ul>
-                    `;
-                })();
+                const rewardSummaryHtml = this.renderRewardSummary(activity, { isOwner });
+                const participantsListHtml = this.renderParticipantsSection(participants, activity, { isOwner });
 
                 modalContent.innerHTML = `
                     <div class="flex items-center justify-between pb-3 mb-4 border-b">
@@ -863,19 +1665,16 @@
                             </div>
                         ` : ''}
                         
-                        ${activity.points ? `
-                            <div>
-                                <h4 class="font-medium text-gray-900 mb-2">积分奖励</h4>
-                                <p class="text-primary font-medium">${activity.points} 积分</p>
-                            </div>
-                        ` : ''}
+                        ${rewardSummaryHtml || ''}
 
                         <div>
                             <div class="flex items-center justify-between mb-2">
                                 <h4 class="font-medium text-gray-900">参与者 (${participants.length}${activity.maxParticipants ? `/${activity.maxParticipants}` : ''})</h4>
                                 ${participants.length ? `<span class="text-xs text-gray-400">按报名时间排序</span>` : ''}
                             </div>
-                            ${participantsListHtml}
+                            <div class="max-h-80 overflow-y-auto pr-1 participants-container">
+                                ${participantsListHtml}
+                            </div>
                         </div>
                         
                         <div class="flex justify-end space-x-3 pt-4 border-t">
@@ -895,6 +1694,8 @@
                 if (joinBtn) {
                     joinBtn.addEventListener('click', () => this.joinActivity(activityId));
                 }
+
+                this.bindRewardManagementEvents(modalContent, activity);
             }
 
             async fetchActivityDetail(activityId, { force = false } = {}) {
@@ -943,6 +1744,7 @@
 
             openCreateActivityModal() {
                 if (!this.createActivityModal) return;
+                this.resetRewardConfigUI();
                 this.createActivityModal.classList.remove('hidden');
                 const titleInput = document.getElementById('createActivityTitle');
                 if (titleInput) {
@@ -955,6 +1757,7 @@
                 this.createActivityModal.classList.add('hidden');
                 if (reset && this.createActivityForm) {
                     this.createActivityForm.reset();
+                    this.resetRewardConfigUI();
                 }
             }
 
@@ -1037,6 +1840,14 @@
                     maxParticipants,
                     status
                 };
+
+                const rewardConfig = this.collectRewardConfig();
+                if (rewardConfig === false) {
+                    return;
+                }
+                if (rewardConfig && typeof rewardConfig === 'object') {
+                    Object.assign(payload, rewardConfig);
+                }
 
                 let isLoading = false;
                 if (this.submitCreateActivityButton) {

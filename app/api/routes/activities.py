@@ -7,13 +7,17 @@ from ...api.deps import get_current_user
 from ...core.database import get_db
 from ...schemas.event import (
     EventBase,
+    EventCategoryBase,
     EventCreate,
     EventDetail,
     EventOrganizer,
     EventParticipantDetail,
     EventParticipantUser,
+    EventRewardAwardPayload,
+    EventRewardGradeConfig,
+    EventRewardReturnPayload,
+    EventRewardReturnPolicy,
     EventUpdate,
-    EventCategoryBase,
 )
 from ...schemas.response import ApiResponse, Pagination
 from ...services.event_service import event_service
@@ -47,11 +51,25 @@ def _serialize_participant(participant) -> EventParticipantDetail:
         user_id=participant.user_id,
         joined_at=participant.joined_at,
         user=user_payload,
+        planned_points=participant.planned_points or 0,
+        reward_status=participant.reward_status,
+        reward_grade=participant.reward_grade,
+        awarded_points=participant.awarded_points,
+        awarded_at=participant.awarded_at,
+        returned_at=participant.returned_at,
+        return_reason=participant.return_reason,
     )
 
 
 def _serialize_event(event, participant_count: int | None = None) -> EventBase:
     count = participant_count if participant_count is not None else len(event.participants or [])
+    reward_scheme_raw = event.reward_grade_scheme or []
+    reward_scheme = [EventRewardGradeConfig.model_validate(item) for item in reward_scheme_raw]
+    reward_policy = (
+        EventRewardReturnPolicy.model_validate(event.reward_return_policy)
+        if event.reward_return_policy
+        else None
+    )
     return EventBase(
         id=event.id,
         title=event.title,
@@ -73,6 +91,11 @@ def _serialize_event(event, participant_count: int | None = None) -> EventBase:
         organizer=_serialize_organizer(event.owner),
         created_at=event.created_at,
         updated_at=event.updated_at,
+        enable_points_reward=bool(event.enable_points_reward),
+        reward_base_points=event.reward_base_points or 0,
+        reward_grade_scheme=reward_scheme,
+        reward_return_policy=reward_policy,
+        reward_frozen_points=event.reward_frozen_points or 0,
     )
 
 
@@ -173,6 +196,14 @@ async def create_event(
         prizes=payload.prizes,
         status_value=payload.status,
         is_featured=payload.is_featured,
+        enable_points_reward=payload.enable_points_reward,
+        reward_base_points=payload.reward_base_points,
+        reward_grade_scheme=payload.reward_grade_scheme,
+        reward_return_policy=(
+            payload.reward_return_policy.model_dump(by_alias=False)
+            if payload.reward_return_policy
+            else None
+        ),
     )
     # reload to include participants + relations
     event = await event_service.get_event(db, event.id)
@@ -206,6 +237,14 @@ async def update_event(
         prizes=payload.prizes,
         status_value=payload.status,
         is_featured=payload.is_featured,
+        enable_points_reward=payload.enable_points_reward,
+        reward_base_points=payload.reward_base_points,
+        reward_grade_scheme=payload.reward_grade_scheme,
+        reward_return_policy=(
+            payload.reward_return_policy.model_dump(by_alias=False)
+            if payload.reward_return_policy
+            else None
+        ),
     )
     # commit already done, reload for relations
     updated = await event_service.get_event(db, updated.id)
@@ -259,4 +298,91 @@ async def leave_event(
         "data": {
             "participantCount": len(participants),
         },
+    }
+
+
+@router.get("/{event_id}/participants", response_model=ApiResponse[List[EventParticipantDetail]])
+async def list_event_participants(
+    event_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.get_event(db, event_id)
+    await _ensure_owner_or_admin(event, current_user)
+    participants = await event_service.list_participants(db, event_id)
+    payload = [_serialize_participant(p) for p in participants]
+    return {"code": 0, "message": "OK", "data": payload}
+
+
+@router.post("/{event_id}/participants/{participant_id}/award", response_model=ApiResponse[EventParticipantDetail])
+async def award_event_participant(
+    event_id: str,
+    participant_id: str,
+    payload: EventRewardAwardPayload,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.get_event(db, event_id)
+    await _ensure_owner_or_admin(event, current_user)
+    participant = await event_service.get_participant_by_id(
+        db,
+        event_id,
+        participant_id,
+        with_user=True,
+    )
+    participant = await event_service.award_reward(
+        db,
+        event=event,
+        participant=participant,
+        operator_id=current_user.id,
+        grade_id=payload.grade_id,
+        custom_amount=payload.custom_amount,
+        description=payload.description,
+    )
+    participant = await event_service.get_participant_by_id(
+        db,
+        event_id,
+        participant_id,
+        with_user=True,
+    )
+    return {
+        "code": 0,
+        "message": "OK",
+        "data": _serialize_participant(participant),
+    }
+
+
+@router.post("/{event_id}/participants/{participant_id}/return", response_model=ApiResponse[EventParticipantDetail])
+async def return_event_reward(
+    event_id: str,
+    participant_id: str,
+    payload: EventRewardReturnPayload,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    event = await event_service.get_event(db, event_id)
+    await _ensure_owner_or_admin(event, current_user)
+    participant = await event_service.get_participant_by_id(
+        db,
+        event_id,
+        participant_id,
+        with_user=True,
+    )
+    participant = await event_service.return_reward(
+        db,
+        event=event,
+        participant=participant,
+        operator_id=current_user.id,
+        reason=payload.reason,
+    )
+    participant = await event_service.get_participant_by_id(
+        db,
+        event_id,
+        participant_id,
+        with_user=True,
+    )
+    return {
+        "code": 0,
+        "message": "OK",
+        "data": _serialize_participant(participant),
     }

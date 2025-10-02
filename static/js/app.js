@@ -384,34 +384,18 @@ class App {
         if (!activitiesContainer) return;
 
         try {
-            const response = await apiService.getActivities(1, 4); // 获取前4个活动
-            if (response.code === 0 && response.data.list.length > 0) {
-                activitiesContainer.innerHTML = response.data.list.map(activity => `
-                    <div class="bg-white rounded-xl shadow-card overflow-hidden card-hover animate-fade-in-up">
-                        <div class="h-60 bg-primary/10 flex items-center justify-center">
-                            <i class="fa fa-calendar-check-o text-6xl text-primary" aria-hidden="true"></i>
-                        </div>
-                        <div class="p-6">
-                            <div class="flex items-center text-sm text-gray-500 mb-3">
-                                <i class="fa fa-clock-o mr-2" aria-hidden="true"></i>
-                                <span>${Utils.formatDate(activity.startTime, 'YYYY-MM-DD')}</span>
-                            </div>
-                            <h3 class="text-2xl font-bold mb-3 text-dark">${activity.title}</h3>
-                            <p class="text-gray-600 mb-4 line-clamp-3">
-                                ${activity.description || '暂无描述'}
-                            </p>
-                            <div class="flex justify-between items-center">
-                                <span class="text-sm text-gray-500">
-                                    <i class="fa fa-users mr-1" aria-hidden="true"></i>
-                                    ${activity.currentParticipants}/${activity.maxParticipants}
-                                </span>
-                                <a href="activities.html?id=${activity.id}" class="text-primary hover:text-primary/80 font-medium flex items-center">
-                                    了解详情 <i class="fa fa-arrow-right ml-2" aria-hidden="true"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                `).join('');
+            const response = await apiService.getActivities(1, 4, null, null, {
+                sortField: 'startTime',
+                sortOrder: 'asc',
+            });
+
+            if (response.code === 0) {
+                const activities = response.data?.items || response.data?.list || [];
+
+                if (activities.length > 0) {
+                    activitiesContainer.innerHTML = activities.map(activity => this.createHomeActivityCard(activity)).join('');
+                    return;
+                }
             } else {
                 // 显示默认活动内容
                 this.showDefaultActivities();
@@ -420,6 +404,81 @@ class App {
             console.error('Failed to load activities:', error);
             this.showDefaultActivities();
         }
+    }
+
+    createHomeActivityCard(activity) {
+        const startDate = Utils.formatDate(activity.startTime, 'YYYY-MM-DD');
+        const participantCount = typeof activity.participantCount === 'number' ? activity.participantCount : (activity.currentParticipants || 0);
+        const maxParticipants = activity.maxParticipants || '不限';
+        const rewardBadge = this.renderHomeActivityReward(activity);
+
+        return `
+            <div class="bg-white rounded-xl shadow-card overflow-hidden card-hover animate-fade-in-up">
+                <div class="h-60 bg-primary/10 flex items-center justify-center relative">
+                    <i class="fa fa-calendar-check-o text-6xl text-primary" aria-hidden="true"></i>
+                    ${rewardBadge.badge}
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center text-sm text-gray-500">
+                        <i class="fa fa-clock-o mr-2" aria-hidden="true"></i>
+                        <span>${startDate}</span>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold mb-2 text-dark line-clamp-2">${activity.title}</h3>
+                        <p class="text-gray-600 mb-2 line-clamp-3">
+                            ${activity.description || '暂无描述'}
+                        </p>
+                    </div>
+                    ${rewardBadge.summary}
+                    <div class="flex justify-between items-center text-sm text-gray-500">
+                        <span>
+                            <i class="fa fa-users mr-1" aria-hidden="true"></i>
+                            ${participantCount}/${maxParticipants}
+                        </span>
+                        <a href="activities.html?id=${activity.id}" class="text-primary hover:text-primary/80 font-medium flex items-center">
+                            了解详情 <i class="fa fa-arrow-right ml-2" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderHomeActivityReward(activity) {
+        if (!activity.enablePointsReward) {
+            return { badge: '', summary: '' };
+        }
+
+        const basePointsValue = typeof activity.rewardBasePoints === 'number'
+            ? activity.rewardBasePoints
+            : Number.parseFloat(activity.rewardBasePoints) || 0;
+        const basePoints = Utils.formatPoints(basePointsValue);
+        const gradeCount = Array.isArray(activity.rewardGradeScheme) ? activity.rewardGradeScheme.length : 0;
+        const allowReturn = !!(activity.rewardReturnPolicy && activity.rewardReturnPolicy.enabled);
+
+        const badge = `
+            <div class="absolute top-4 right-4 bg-primary text-white text-xs font-semibold px-3 py-1 rounded-full shadow-card">
+                <i class="fa fa-gift mr-1"></i> 积分奖励
+            </div>
+        `;
+
+        const summary = `
+            <div class="bg-primary/5 border border-primary/10 rounded-lg px-3 py-2 text-xs text-primary/90">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1">
+                        <i class="fa fa-star"></i>${basePoints}
+                    </span>
+                    ${gradeCount ? `<span class="inline-flex items-center gap-1">
+                        <i class="fa fa-layer-group"></i>${gradeCount} 个档位
+                    </span>` : ''}
+                    <span class="inline-flex items-center gap-1">
+                        <i class="fa ${allowReturn ? 'fa-undo' : 'fa-ban'}"></i>${allowReturn ? '支持退回' : '不可退回'}
+                    </span>
+                </div>
+            </div>
+        `;
+
+        return { badge, summary };
     }
 
     // 显示默认活动内容

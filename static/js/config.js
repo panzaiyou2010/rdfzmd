@@ -63,6 +63,9 @@ const CONFIG = {
     EVENT_JOIN: '/events/:id/join',
     EVENT_LEAVE: '/events/:id/leave',
     EVENT_CATEGORIES: '/events/categories',
+    EVENT_PARTICIPANTS: '/events/:id/participants',
+    EVENT_REWARD_AWARD: '/events/:eventId/participants/:participantId/award',
+    EVENT_REWARD_RETURN: '/events/:eventId/participants/:participantId/return',
     // legacy aliases for backward compatibility
     ACTIVITIES: '/events',
     ACTIVITY_REGISTER: '/events/:id/join',

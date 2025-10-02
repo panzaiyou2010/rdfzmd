@@ -372,6 +372,12 @@ class ApiService {
         });
     }
 
+    async updateEvent(eventId, eventData) {
+        return this.put(CONFIG.ENDPOINTS.EVENT_DETAIL, eventData, {
+            urlParams: { id: eventId }
+        });
+    }
+
     async joinEvent(eventId) {
         return this.post(CONFIG.ENDPOINTS.EVENT_JOIN, null, {
             urlParams: { id: eventId }
@@ -388,8 +394,32 @@ class ApiService {
         return this.get(CONFIG.ENDPOINTS.EVENT_CATEGORIES);
     }
 
+    async getEventParticipants(eventId) {
+        return this.get(CONFIG.ENDPOINTS.EVENT_PARTICIPANTS, {
+            urlParams: { id: eventId }
+        });
+    }
+
     async createEvent(eventData) {
         return this.post(CONFIG.ENDPOINTS.EVENTS, eventData);
+    }
+
+    async awardEventParticipant(eventId, participantId, payload) {
+        return this.post(CONFIG.ENDPOINTS.EVENT_REWARD_AWARD, payload, {
+            urlParams: {
+                eventId,
+                participantId,
+            },
+        });
+    }
+
+    async returnEventReward(eventId, participantId, payload) {
+        return this.post(CONFIG.ENDPOINTS.EVENT_REWARD_RETURN, payload, {
+            urlParams: {
+                eventId,
+                participantId,
+            },
+        });
     }
 
     // backward compatibility helpers
