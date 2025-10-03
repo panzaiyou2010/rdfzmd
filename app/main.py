@@ -28,7 +28,18 @@ class AppError(Exception):
 settings = get_settings()
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
-FRONTEND_PAGES = {"index", "activities", "login", "register", "profile", "users", "vouchers"}
+FAVICON_FILENAME = "favicon.ico"
+FRONTEND_PAGES = {
+    "index",
+    "activities",
+    "login",
+    "register",
+    "profile",
+    "users",
+    "vouchers",
+    "about",
+    "forum",
+}
 
 from .core.database import AsyncSessionLocal  # 供 lifespan 使用
 
@@ -128,11 +139,15 @@ async def serve_images(file_path: str):
 
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
-    favicon_path = STATIC_DIR / "images" / "favicon.ico"
+    favicon_path = STATIC_DIR / "images" / FAVICON_FILENAME
     if favicon_path.exists():
         return FileResponse(favicon_path)
     # 返回一个空的ico文件避免404错误
-    return FileResponse(STATIC_DIR / "images" / "favicon.ico") if (STATIC_DIR / "images" / "favicon.ico").exists() else ""
+    return (
+        FileResponse(STATIC_DIR / "images" / FAVICON_FILENAME)
+        if (STATIC_DIR / "images" / FAVICON_FILENAME).exists()
+        else ""
+    )
 
 # API Routers
 app.include_router(auth.router)
