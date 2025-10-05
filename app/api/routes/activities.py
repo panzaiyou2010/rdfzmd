@@ -131,8 +131,8 @@ async def list_events(
     search: str | None = Query(None),
     category_id: str | None = Query(None, alias="categoryId"),
     owner_id: str | None = Query(None, alias="ownerId"),
-    sort_field: str = Query("start_time", alias="sortField"),
-    sort_order: str = Query("asc", alias="sortOrder"),
+    sort_field: str = Query("created_at", alias="sortField"),
+    sort_order: str = Query("desc", alias="sortOrder"),
     db: AsyncSession = Depends(get_db),
 ):
     events, total = await event_service.list_events(

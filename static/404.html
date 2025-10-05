@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 - 页面未找到 | RDFZ Sandbox</title>
+    <link rel="icon" type="image/png" href="images/logo.png">
+
+    <!-- 引入外部资源 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 自定义Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#16A34A',    // 主色调：绿色
+                        secondary: '#0891B2',  // 辅助色：蓝色
+                        accent: '#F59E0B',     // 强调色：橙色
+                        dark: '#1E293B',       // 深色
+                        light: '#F8FAFC',      // 浅色
+                        white: '#FFFFFF'       // 白色
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                        minecraft: ['Minecraft', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'subtle': '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                        'card': '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
+                        'card-hover': '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02)'
+                    }
+                },
+            }
+        }
+    </script>
+    
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col bg-white" data-page="404">
+    <!-- 顶部导航栏 -->
+    <header class="navbar bg-white text-dark shadow-subtle fixed w-full z-50">
+        <div class="container mx-auto px-4 py-4">
+            <nav class="flex justify-between items-center">
+                <!-- 左侧Logo和名称 -->
+                <div class="flex items-center gap-3">
+                    <div class="logo-container">
+                        <img src="images/logo.png" alt="RDFZ沙盒社Logo" class="h-10 w-10">
+                    </div>
+                    <span class="text-xl font-semibold tracking-wide">SandBox 沙盒社</span>
+                </div>
+                
+                <!-- 中间导航按钮 -->
+                <div id="navLinks" class="hidden md:flex items-center space-x-6">
+                    <a href="forum.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="forum">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
+                    </a>
+                    <a href="activities.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="activities">
+                        <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
+                    </a>
+                    <a id="navUsersLink" href="users.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden" data-nav="users">
+                        <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
+                    </a>
+                    <a id="navVouchersLink" href="vouchers.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden" data-nav="vouchers">
+                        <i class="fa fa-qrcode mr-2" aria-hidden="true"></i>积分券
+                    </a>
+                </div>
+                
+                <!-- 右侧用户信息/登录按钮 -->
+                <div id="userSection" class="hidden md:flex items-center space-x-4">
+                    <!-- 未登录状态 -->
+                    <div id="notLoggedIn" class="flex items-center space-x-4">
+                        <a href="login.html" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-sign-in mr-2" aria-hidden="true"></i>登录
+                        </a>
+                        <a href="register.html" class="btn-hover bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-user-plus mr-2" aria-hidden="true"></i>注册
+                        </a>
+                    </div>
+                    
+                    <!-- 已登录状态 -->
+                    <div id="loggedIn" class="hidden items-center space-x-4">
+                        <!-- 用户头像 -->
+                        <div class="user-info">
+                            <img id="userAvatar" src="https://picsum.photos/seed/user/40/40.jpg" alt="用户头像" class="h-10 w-10 rounded-full border-2 border-gray-200">
+                        </div>
+
+                        <!-- 用户昵称 -->
+                        <div class="user-info">
+                            <span id="userNickname" class="text-dark font-medium">用户</span>
+                        </div>
+
+                        <!-- 积分 -->
+                        <div class="user-info">
+                            <div class="points-badge">
+                                <i class="fa fa-coins" aria-hidden="true"></i>
+                                <span id="userPoints">0</span>
+                            </div>
+                        </div>
+
+                        <a href="profile.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-user mr-2" aria-hidden="true"></i>个人中心
+                        </a>
+
+                        <button id="logoutButton" class="btn-hover bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-sign-out mr-2" aria-hidden="true"></i>退出登录
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 移动端菜单按钮 -->
+                <div class="md:hidden">
+                    <button id="menuButton" class="text-dark focus:outline-none p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <i class="fa fa-bars text-xl" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </nav>
+            
+            <!-- 移动端菜单内容 -->
+            <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-gray-200">
+                <div class="container mx-auto px-4 py-2">
+                    <a href="forum.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="forum">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
+                    </a>
+                    <a href="activities.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="activities">
+                        <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
+                    </a>
+                    <a id="mobileNavUsersLink" href="users.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out hidden" data-nav="users">
+                        <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
+                    </a>
+                    <a id="mobileNavVouchersLink" href="vouchers.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out hidden" data-nav="vouchers">
+                        <i class="fa fa-qrcode mr-2" aria-hidden="true"></i>积分券
+                    </a>
+                    <div id="mobileUserSection">
+                        <!-- 移动端用户相关菜单将通过JS动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主内容区域 -->
+    <main class="flex-grow pt-24 pb-20 px-4 bg-gradient-to-b from-white via-white to-gray-50 bg-pattern">
+        <div class="text-center max-w-4xl mx-auto">
+            <div class="mb-8 animate-bounce">
+                <img src="images/logo.png" alt="RDFZ沙盒社Logo" class="h-40 w-40 mx-auto opacity-50">
+            </div>
+            <h1 class="text-6xl md:text-8xl lg:text-9xl font-bold text-primary mb-6 tracking-wide text-shadow animate-fade-in-up">
+                404
+            </h1>
+            <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold text-dark mb-6 tracking-wide animate-fade-in-up animate-delay-100">
+                页面未找到
+            </h2>
+            <p class="text-lg md:text-xl text-gray-700 mb-8 max-w-2xl mx-auto leading-relaxed animate-fade-in-up animate-delay-200">
+                抱歉，您访问的页面不存在或已被移除。请检查URL是否正确，或返回首页继续探索。
+            </p>
+            <div class="flex flex-wrap justify-center gap-6 mt-10 animate-fade-in-up animate-delay-300">
+                <a href="index.html" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-3 px-8 rounded-lg text-lg transition duration-300 ease-in-out shadow-subtle group">
+                    <i class="fa fa-home mr-2 group-hover:animate-pulse" aria-hidden="true"></i>返回首页
+                </a>
+                <a href="forum.html" class="btn-hover bg-white hover:bg-gray-50 text-primary font-medium py-3 px-8 rounded-lg text-lg transition duration-300 ease-in-out shadow-subtle border border-primary group">
+                    <i class="fa fa-comments-o mr-2 group-hover:animate-pulse" aria-hidden="true"></i>访问论坛
+                </a>
+            </div>
+            
+            <!-- 搜索建议 -->
+            <div class="mt-16 bg-white rounded-xl shadow-card p-8 animate-fade-in-up animate-delay-400">
+                <h3 class="text-2xl font-bold mb-4 text-dark">您可能在寻找：</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <a href="forum.html" class="btn-hover text-dark hover:text-primary p-4 rounded-lg border border-gray-200 hover:border-primary transition duration-300 ease-in-out">
+                        <i class="fa fa-comments-o text-2xl mb-2 text-primary" aria-hidden="true"></i>
+                        <h4 class="font-semibold">论坛</h4>
+                        <p class="text-sm text-gray-600">参与社区讨论</p>
+                    </a>
+                    <a href="activities.html" class="btn-hover text-dark hover:text-primary p-4 rounded-lg border border-gray-200 hover:border-primary transition duration-300 ease-in-out">
+                        <i class="fa fa-calendar text-2xl mb-2 text-secondary" aria-hidden="true"></i>
+                        <h4 class="font-semibold">活动</h4>
+                        <p class="text-sm text-gray-600">查看最新活动</p>
+                    </a>
+                    <a href="gallery.html" class="btn-hover text-dark hover:text-primary p-4 rounded-lg border border-gray-200 hover:border-primary transition duration-300 ease-in-out">
+                        <i class="fa fa-picture-o text-2xl mb-2 text-accent" aria-hidden="true"></i>
+                        <h4 class="font-semibold">图库</h4>
+                        <p class="text-sm text-gray-600">浏览精彩图片</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 引入JavaScript文件 -->
+    <script src="js/common.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/navigation.js"></script>
+</body>
+</html>

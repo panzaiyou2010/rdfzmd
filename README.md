@@ -89,9 +89,21 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | `/rdfz-md-server/register.html` | 注册页 |
 | `/rdfz-md-server/users.html` | 用户列表 |
 | `/rdfz-md-server/activities.html` | 活动页 |
+| `/rdfz-md-server/gallery.html` | 图库管理与展示 |
 | `/rdfz-md-server/profile.html` | 个人中心 |
 
 若部署到其他域名 / 端口，只需保持服务器 `root_path='/rdfz-md-server'` 或相应调整 `static/js/config.js` 中的 API 基址。
+
+### Gallery 前端一览
+
+`static/gallery.html` + `static/js/gallery.js` 提供完整的图库前端体验：
+
+- **筛选与搜索**：按状态、分类、标签、关键词、精选、创建者过滤，排序支持时间/浏览/点赞/评论。
+- **上传与编辑**：登录用户可上传图片（支持分类、标签、描述、启用评论）；管理员可直接修改状态。
+- **审核与精选**：管理员可在列表中快速审核、驳回、设为精选并添加备注。
+- **互动**：内置点赞、评论抽屉（支持删除自己的评论），统计实时刷新。
+- **响应式布局**：桌面三列、移动单列，配合浮动上传按钮与导航一致主题。
+- **URL 状态同步**：筛选条件写入地址栏，刷新或分享链接保留当前视图。
 
 ## 8. API Conventions Summary
 

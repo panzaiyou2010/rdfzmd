@@ -5,6 +5,7 @@ from sqlalchemy import text
 from app.core.database import AsyncSessionLocal, engine
 from app.core.security import get_password_hash
 from app.models.event import EventRewardTransaction
+from app.models.forum import ForumPost, ForumComment
 from app.models.user import User
 from app.repositories.user_repository import user_repository
 

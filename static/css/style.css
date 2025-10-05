@@ -1,5 +1,10 @@
 /* 自定义样式文件 */
 
+/* 导航栏按钮样式 - 确保文字不换行 */
+.nav-link {
+    white-space: nowrap;
+}
+
 /* 基础样式 */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
@@ -273,13 +278,59 @@ body {
 .points-badge {
     background: linear-gradient(135deg, #F59E0B, #F97316);
     color: white;
-    padding: 0.25rem 0.75rem;
+    padding: 0.35rem 1rem;
     border-radius: 9999px;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 0.875rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.35rem;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.points-badge::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.6s ease;
+}
+
+.points-badge:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+    background: linear-gradient(135deg, #F97316, #F59E0B);
+}
+
+.points-badge:hover::before {
+    left: 100%;
+}
+
+.points-badge i {
+    font-size: 1rem;
+    animation: coinFloat 2s ease-in-out infinite;
+}
+
+@keyframes coinFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-3px);
+    }
+}
+
+.points-badge span {
+    font-weight: 700;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 /* 背景图案 */
@@ -400,6 +451,224 @@ body {
     background-color: #16A34A;
     border-color: #16A34A;
     color: white;
+}
+
+/* 图库模块样式 */
+.gallery-card {
+    position: relative;
+    border-radius: 1rem;
+    overflow: hidden;
+    background-color: #ffffff;
+    box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.06);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.gallery-card-image {
+    position: relative;
+    overflow: hidden;
+}
+
+.gallery-card-image-button {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 220px;
+    overflow: hidden;
+}
+
+.gallery-card-image-button img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.gallery-card-image-button:hover img {
+    transform: scale(1.05);
+}
+
+.gallery-card-image-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.45), rgba(30, 41, 59, 0.35));
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    font-size: 1.5rem;
+    pointer-events: none;
+}
+
+.gallery-card-image-button:hover .gallery-card-image-overlay {
+    opacity: 1;
+}
+
+.gallery-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 10px 10px -5px rgba(98, 102, 108, 0.1);
+}
+
+.gallery-card .gallery-card-body {
+    padding: 1.25rem;
+}
+
+.gallery-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    background-color: rgba(8, 145, 178, 0.12);
+    color: rgba(8, 145, 178, 1);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.gallery-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+    background-color: rgba(148, 163, 184, 0.2);
+    color: #475569;
+}
+
+.gallery-status-badge[data-status="pending"] {
+    background-color: rgba(250, 204, 21, 0.15);
+    color: #b45309;
+}
+
+.gallery-status-badge[data-status="approved"] {
+    background-color: rgba(34, 197, 94, 0.15);
+    color: #047857;
+}
+
+.gallery-status-badge[data-status="rejected"] {
+    background-color: rgba(248, 113, 113, 0.15);
+    color: #b91c1c;
+}
+
+.gallery-featured-badge {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.95), rgba(249, 115, 22, 0.9));
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.35);
+}
+
+.gallery-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.gallery-card-actions button,
+.gallery-card-actions a {
+    transition: none;
+}
+
+.gallery-card-actions button:hover,
+.gallery-card-actions a:hover {
+    border-color: rgba(22, 163, 74, 0.35);
+    color: #16A34A;
+}
+
+.gallery-action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(226, 232, 240, 1);
+    background-color: white;
+    color: #475569;
+    transition: all 0.2s ease;
+    min-height: 38px;
+}
+
+.gallery-action-button i {
+    font-size: 0.95rem;
+}
+
+.gallery-action-button[disabled] {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.gallery-action-button.text-red-500 {
+    color: #ef4444;
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+.gallery-action-button.text-red-500:hover {
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.45);
+}
+
+.preview-image-wrapper {
+    position: relative;
+    min-height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-image-wrapper img {
+    max-height: 70vh;
+}
+
+.preview-stat span:first-child {
+    font-size: 0.75rem;
+}
+
+.preview-stat span:last-child {
+    line-height: 1.4;
+}
+
+.gallery-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.gallery-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.gallery-skeleton-card {
+    height: 360px;
+    border-radius: 1rem;
+    background: linear-gradient(110deg, #e2e8f0 8%, #f8fafc 18%, #e2e8f0 33%);
+    background-size: 200% 100%;
+    animation: gallery-skeleton-wave 1.5s linear infinite;
+}
+
+@keyframes gallery-skeleton-wave {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
 }
 
 /* 表格样式 */

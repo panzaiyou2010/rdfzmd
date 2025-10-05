@@ -27,6 +27,7 @@ class App {
             
             // 初始化页面组件
             this.initNavigation();
+            this.ensureGalleryNavLinks();
             this.highlightActiveNav();
             this.initMobileMenu();
             this.initScrollEffects();
@@ -271,6 +272,49 @@ class App {
                 link.removeAttribute('data-active');
             }
         });
+    }
+
+    ensureGalleryNavLinks() {
+        const navLinks = document.getElementById('navLinks');
+        if (navLinks && !navLinks.querySelector('[data-nav="gallery"]')) {
+            const galleryLink = document.createElement('a');
+            galleryLink.href = 'gallery.html';
+            galleryLink.dataset.nav = 'gallery';
+            galleryLink.className = 'nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center';
+            galleryLink.innerHTML = '<i class="fa fa-picture-o mr-2" aria-hidden="true"></i>图库';
+
+            const insertBefore = navLinks.querySelector('#navUsersLink') || navLinks.querySelector('#navVouchersLink') || null;
+            if (insertBefore) {
+                navLinks.insertBefore(galleryLink, insertBefore);
+            } else {
+                navLinks.appendChild(galleryLink);
+            }
+        }
+
+        const mobileMenu = document.getElementById('mobileMenu');
+        const mobileContainer = mobileMenu ? mobileMenu.querySelector('.container') : null;
+        if (mobileContainer && !mobileContainer.querySelector('[data-nav="gallery"]')) {
+            const galleryMobileLink = document.createElement('a');
+            galleryMobileLink.href = 'gallery.html';
+            galleryMobileLink.dataset.nav = 'gallery';
+            galleryMobileLink.className = 'nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out';
+            galleryMobileLink.innerHTML = '<i class="fa fa-picture-o mr-2" aria-hidden="true"></i>图库';
+
+            const mobileUsersLink = mobileContainer.querySelector('#mobileNavUsersLink');
+            const mobileVouchersLink = mobileContainer.querySelector('#mobileNavVouchersLink');
+            const mobileUserSection = mobileContainer.querySelector('#mobileUserSection');
+
+            if (mobileUsersLink) {
+                mobileContainer.insertBefore(galleryMobileLink, mobileUsersLink);
+            } else if (mobileVouchersLink) {
+                mobileContainer.insertBefore(galleryMobileLink, mobileVouchersLink);
+            } else if (mobileUserSection) {
+                mobileContainer.insertBefore(galleryMobileLink, mobileUserSection);
+            } else {
+                mobileContainer.appendChild(galleryMobileLink);
+            }
+        }
+        this.updateRoleProtectedLinks();
     }
 
     // 初始化导航

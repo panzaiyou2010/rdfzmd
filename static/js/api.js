@@ -422,6 +422,199 @@ class ApiService {
         });
     }
 
+    // 图库相关
+    async getGalleryImages({
+        page = CONFIG.PAGINATION.DEFAULT_PAGE,
+        limit = 12,
+        status = null,
+        categoryId = null,
+        tagIds = null,
+        uploaderId = null,
+        isFeatured = null,
+        search = null,
+        sortField = 'created_at',
+        sortOrder = 'desc',
+    } = {}) {
+        const queryParams = { page, limit, sortField, sortOrder };
+
+        if (status && status !== 'all') {
+            queryParams.status = status;
+        }
+        if (categoryId) {
+            queryParams.categoryId = categoryId;
+        }
+        if (tagIds && tagIds.length) {
+            queryParams.tagIds = Array.isArray(tagIds) ? tagIds.join(',') : tagIds;
+        }
+        if (uploaderId) {
+            queryParams.uploaderId = uploaderId;
+        }
+        if (typeof isFeatured === 'boolean') {
+            queryParams.isFeatured = isFeatured;
+        }
+        if (search) {
+            queryParams.search = search;
+        }
+
+        return this.get(CONFIG.ENDPOINTS.GALLERY_IMAGES, { queryParams });
+    }
+
+    async getGalleryImageDetail(imageId) {
+        return this.get(CONFIG.ENDPOINTS.GALLERY_IMAGE_DETAIL, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async uploadGalleryImage(formData) {
+        return this.post(CONFIG.ENDPOINTS.GALLERY_IMAGES, formData, {
+            isFormData: true,
+        });
+    }
+
+    async updateGalleryImage(imageId, payload) {
+        return this.put(CONFIG.ENDPOINTS.GALLERY_IMAGE_DETAIL, payload, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async deleteGalleryImage(imageId) {
+        return this.delete(CONFIG.ENDPOINTS.GALLERY_IMAGE_DETAIL, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async approveGalleryImage(imageId, { approved, reason = null }) {
+        return this.post(CONFIG.ENDPOINTS.GALLERY_IMAGE_APPROVE, {
+            approved,
+            reason,
+        }, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async setGalleryImageFeatured(imageId, featured) {
+        const payload = typeof featured === 'object' ? featured : { featured: !!featured };
+        return this.put(CONFIG.ENDPOINTS.GALLERY_IMAGE_FEATURED, payload, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async toggleGalleryImageLike(imageId) {
+        return this.post(CONFIG.ENDPOINTS.GALLERY_IMAGE_LIKE, null, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async getGalleryImageComments(imageId) {
+        return this.get(CONFIG.ENDPOINTS.GALLERY_IMAGE_COMMENTS, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async addGalleryImageComment(imageId, payload) {
+        return this.post(CONFIG.ENDPOINTS.GALLERY_IMAGE_COMMENTS, payload, {
+            urlParams: { id: imageId },
+        });
+    }
+
+    async deleteGalleryImageComment(imageId, commentId) {
+        return this.delete(CONFIG.ENDPOINTS.GALLERY_IMAGE_COMMENT_DETAIL, {
+            urlParams: { id: imageId, commentId },
+        });
+    }
+
+    async getGalleryCategories() {
+        return this.get(CONFIG.ENDPOINTS.GALLERY_CATEGORIES);
+    }
+
+    async createGalleryCategory(payload) {
+        return this.post(CONFIG.ENDPOINTS.GALLERY_CATEGORIES, payload);
+    }
+
+    async getGalleryTags() {
+        return this.get(CONFIG.ENDPOINTS.GALLERY_TAGS);
+    }
+
+    // 论坛相关
+    async getForumPosts({
+        page = 1,
+        limit = 10,
+        topic = null,
+        authorId = null,
+        search = null,
+        sortField = 'created_at',
+        sortOrder = 'desc',
+    } = {}) {
+        const queryParams = { page, limit, sortField, sortOrder };
+        if (topic && topic !== 'all') {
+            queryParams.topic = topic;
+        }
+        if (authorId) {
+            queryParams.authorId = authorId;
+        }
+        if (search) {
+            queryParams.search = search;
+        }
+        return this.get(CONFIG.ENDPOINTS.FORUM_POSTS, { queryParams });
+    }
+
+    async getForumPostDetail(postId) {
+        return this.get(CONFIG.ENDPOINTS.FORUM_POST_DETAIL, {
+            urlParams: { id: postId },
+        });
+    }
+
+    async createForumPost(payload) {
+        const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
+        return this.post(CONFIG.ENDPOINTS.FORUM_POSTS, payload, {
+            isFormData,
+        });
+    }
+
+    async updateForumPost(postId, payload) {
+        const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
+        return this.put(CONFIG.ENDPOINTS.FORUM_POST_DETAIL, payload, {
+            urlParams: { id: postId },
+            isFormData,
+        });
+    }
+
+    async deleteForumPost(postId) {
+        return this.delete(CONFIG.ENDPOINTS.FORUM_POST_DETAIL, {
+            urlParams: { id: postId },
+        });
+    }
+
+    async toggleForumPostLike(postId) {
+        return this.post(CONFIG.ENDPOINTS.FORUM_POST_LIKE, null, {
+            urlParams: { id: postId },
+        });
+    }
+
+    async awardForumPostPoints(postId, payload) {
+        return this.post(CONFIG.ENDPOINTS.FORUM_POST_AWARD, payload, {
+            urlParams: { id: postId },
+        });
+    }
+
+    async getForumPostComments(postId) {
+        return this.get(CONFIG.ENDPOINTS.FORUM_POST_COMMENTS, {
+            urlParams: { id: postId },
+        });
+    }
+
+    async addForumPostComment(postId, payload) {
+        return this.post(CONFIG.ENDPOINTS.FORUM_POST_COMMENTS, payload, {
+            urlParams: { id: postId },
+        });
+    }
+
+    async deleteForumPostComment(postId, commentId) {
+        return this.delete(CONFIG.ENDPOINTS.FORUM_POST_COMMENT_DETAIL, {
+            urlParams: { id: postId, commentId },
+        });
+    }
+
     // backward compatibility helpers
     async registerActivity(activityId) {
         return this.joinEvent(activityId);

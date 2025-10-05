@@ -81,7 +81,26 @@ const CONFIG = {
         POINTS_VOUCHERS_BATCH: '/admin/points/vouchers/batch',
         POINTS_VOUCHER_BY_ID: '/admin/points/vouchers/:id',
         POINTS_VOUCHER_ENABLE: '/admin/points/vouchers/:id/enable',
-        POINTS_VOUCHER_DISABLE: '/admin/points/vouchers/:id/disable'
+        POINTS_VOUCHER_DISABLE: '/admin/points/vouchers/:id/disable',
+
+        // 图库相关
+        GALLERY_IMAGES: '/gallery',
+        GALLERY_IMAGE_DETAIL: '/gallery/:id',
+        GALLERY_IMAGE_APPROVE: '/gallery/:id/approve',
+        GALLERY_IMAGE_FEATURED: '/gallery/:id/featured',
+        GALLERY_IMAGE_LIKE: '/gallery/:id/like',
+        GALLERY_IMAGE_COMMENTS: '/gallery/:id/comments',
+        GALLERY_IMAGE_COMMENT_DETAIL: '/gallery/:id/comments/:commentId',
+        GALLERY_CATEGORIES: '/gallery/categories',
+        GALLERY_TAGS: '/gallery/tags',
+
+        // 论坛相关
+        FORUM_POSTS: '/api/forum',
+        FORUM_POST_DETAIL: '/api/forum/:id',
+        FORUM_POST_LIKE: '/api/forum/:id/like',
+        FORUM_POST_AWARD: '/api/forum/:id/award',
+        FORUM_POST_COMMENTS: '/api/forum/:id/comments',
+        FORUM_POST_COMMENT_DETAIL: '/api/forum/:id/comments/:commentId'
     },
     
     // 本地存储键名

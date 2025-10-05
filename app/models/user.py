@@ -6,6 +6,12 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .points import PointsAccount
+    from .image import Image, ImageComment
+    from .content_like import ContentLike
+    from .forum import ForumPost, ForumComment
+
+
+DELETE_ORPHAN_CASCADE = "all, delete-orphan"
 
 class User(BaseModel, SoftDeleteMixin):
     __tablename__ = "users"
@@ -30,3 +36,33 @@ class User(BaseModel, SoftDeleteMixin):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     points_account: Mapped["PointsAccount | None"] = relationship("PointsAccount", back_populates="user", uselist=False)
+    images: Mapped[list["Image"]] = relationship(
+        "Image",
+        back_populates="uploader",
+        cascade=DELETE_ORPHAN_CASCADE,
+        foreign_keys="Image.uploader_id",
+    )
+    image_comments: Mapped[list["ImageComment"]] = relationship(
+        "ImageComment",
+        back_populates="author",
+        cascade=DELETE_ORPHAN_CASCADE,
+        foreign_keys="ImageComment.user_id",
+    )
+    content_likes: Mapped[list["ContentLike"]] = relationship(
+        "ContentLike",
+        back_populates="user",
+        cascade=DELETE_ORPHAN_CASCADE,
+        foreign_keys="ContentLike.user_id",
+    )
+    forum_posts: Mapped[list["ForumPost"]] = relationship(
+        "ForumPost",
+        back_populates="author",
+        cascade=DELETE_ORPHAN_CASCADE,
+        foreign_keys="ForumPost.author_id",
+    )
+    forum_comments: Mapped[list["ForumComment"]] = relationship(
+        "ForumComment",
+        back_populates="author",
+        cascade=DELETE_ORPHAN_CASCADE,
+        foreign_keys="ForumComment.author_id",
+    )

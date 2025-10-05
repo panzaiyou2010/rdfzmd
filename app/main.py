@@ -5,7 +5,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, FileResponse
 from .core.config import get_settings
 from contextlib import asynccontextmanager
-from .api.routes import auth, users, activities, points, points_vouchers
+from .api.routes import auth, users, activities, points, points_vouchers, gallery, forum
 from .api import deps
 from .core.database import engine, Base
 import asyncio
@@ -39,6 +39,9 @@ FRONTEND_PAGES = {
     "vouchers",
     "about",
     "forum",
+    "gallery",
+    "forum_post",
+    "404",
 }
 
 from .core.database import AsyncSessionLocal  # 供 lifespan 使用
@@ -77,7 +80,7 @@ async def lifespan(app: FastAPI):
 
 # 创建FastAPI应用（合并参数，启用 lifespan）
 app = FastAPI(
-    root_path="/rdfz-md-server",
+    root_path=settings.root_path,
     title=settings.app_name,
     description="RDFZ MD Server API",
     version=getattr(settings, "VERSION", "0.1.0"),
@@ -165,6 +168,10 @@ app.include_router(points.admin_router)
 app.include_router(points.admin_router, prefix="/api")
 app.include_router(points_vouchers.router)
 app.include_router(points_vouchers.router, prefix="/api")
+app.include_router(gallery.router)
+app.include_router(gallery.router, prefix="/api")
+app.include_router(forum.router)
+app.include_router(forum.router, prefix="/api")
 
 @app.exception_handler(AppError)
 async def app_error_handler(request: Request, exc: AppError):
@@ -188,6 +195,21 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         errors.append({"loc": e.get("loc"), "msg": e.get("msg"), "type": e.get("type")})
     trace_id = getattr(request.state, 'trace_id', None)
     return JSONResponse(status_code=422, content={"code": 10001, "message": "Validation Failed", "data": {"errors": errors, "traceId": trace_id}})
+
+@app.exception_handler(404)
+async def not_found_handler(request: Request, exc: HTTPException):
+    """全局404处理器，返回404.html页面"""
+    # 检查请求路径是否以.html结尾或者是前端页面
+    path = request.url.path
+    if path.endswith('.html') or path in ['/', '/index.html'] or any(path.startswith(f'/{page}') for page in FRONTEND_PAGES):
+        return FileResponse(STATIC_DIR / "404.html", status_code=404)
+    else:
+        # 对于API请求，返回JSON格式的404响应
+        trace_id = getattr(request.state, 'trace_id', None)
+        return JSONResponse(
+            status_code=404, 
+            content={"code": 404, "message": "Not Found", "data": {"traceId": trace_id}}
+        )
 
 @app.get("/", include_in_schema=False)
 async def serve_index():

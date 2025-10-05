@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     app_name: str = "Sandbox API"
     environment: str = "dev"
     debug: bool = True
+    root_path: str = "/rdfz-md-server"
 
     # Generic DB URL (override if provided). If empty we'll build from MYSQL_* variables
     database_url: str | None = None

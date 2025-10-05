@@ -1,5 +1,18 @@
 // 工具函数库
 class Utils {
+    // HTML 字符转义，防止 XSS
+    static escapeHtml(input) {
+        if (input == null) {
+            return '';
+        }
+        return String(input)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     // 格式化日期
     static formatDate(dateString, format = 'YYYY-MM-DD HH:mm:ss') {
         if (!dateString) return '未知';
