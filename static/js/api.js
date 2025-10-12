@@ -619,6 +619,120 @@ class ApiService {
     async registerActivity(activityId) {
         return this.joinEvent(activityId);
     }
+
+    // 商店相关
+    async getProducts({
+        page = 1,
+        size = 10,
+        category = null,
+        sort = 'newest',
+        keyword = null
+    } = {}) {
+        const queryParams = { page, size };
+        
+        if (category && category !== 'all') {
+            queryParams.category = category;
+        }
+        
+        if (sort) {
+            queryParams.sort = sort;
+        }
+        
+        if (keyword) {
+            queryParams.keyword = keyword;
+        }
+        
+        return this.get(CONFIG.ENDPOINTS.STORE_PRODUCTS, { queryParams });
+    }
+
+    async getProductById(productId) {
+        return this.get(CONFIG.ENDPOINTS.STORE_PRODUCT_DETAIL, {
+            urlParams: { id: productId },
+        });
+    }
+
+    async createProduct(formData) {
+        return this.post(CONFIG.ENDPOINTS.STORE_PRODUCTS, formData, {
+            isFormData: true,
+        });
+    }
+
+    async updateProduct(productId, formData) {
+        return this.put(CONFIG.ENDPOINTS.STORE_PRODUCT_DETAIL, formData, {
+            urlParams: { id: productId },
+            isFormData: true,
+        });
+    }
+
+    async deleteProduct(productId) {
+        return this.delete(CONFIG.ENDPOINTS.STORE_PRODUCT_DETAIL, {
+            urlParams: { id: productId },
+        });
+    }
+
+    async purchaseProduct(productId, quantity = 1) {
+        return this.post(CONFIG.ENDPOINTS.STORE_PURCHASE, {
+            product_id: productId,
+            quantity
+        });
+    }
+
+    async getPurchaseRecords({
+        page = 1,
+        size = 10,
+        status = 'all'
+    } = {}) {
+        const queryParams = { page, size };
+        
+        if (status && status !== 'all') {
+            queryParams.status = status;
+        }
+        
+        return this.get(CONFIG.ENDPOINTS.STORE_PURCHASE_RECORDS, { queryParams });
+    }
+
+    async getPurchaseRecordDetail(orderId) {
+        return this.get(CONFIG.ENDPOINTS.STORE_PURCHASE_RECORD_DETAIL, {
+            urlParams: { orderId },
+        });
+    }
+
+    async getUserProducts({
+        page = 1,
+        size = 10,
+        category = null
+    } = {}) {
+        const queryParams = { page, size };
+        
+        if (category && category !== 'all') {
+            queryParams.category = category;
+        }
+        
+        return this.get(CONFIG.ENDPOINTS.STORE_USER_PRODUCTS, { queryParams });
+    }
+
+    async useUserProduct(userProductId) {
+        return this.post(CONFIG.ENDPOINTS.STORE_USER_PRODUCT_USE, null, {
+            urlParams: { id: userProductId },
+        });
+    }
+
+    async getStoreStatistics({
+        startDate = null,
+        endDate = null
+    } = {}) {
+        const queryParams = {};
+        
+        if (startDate) {
+            queryParams.start_date = startDate;
+        }
+        
+        if (endDate) {
+            queryParams.end_date = endDate;
+        }
+        
+        return this.get(CONFIG.ENDPOINTS.STORE_STATISTICS, { queryParams });
+    }
 }
 
 // 创建全局API实例
