@@ -295,7 +295,7 @@
         </div>
     </div>
     
-    <!-- 创建商品模态框 (管理员) -->
+    <!-- 创建商品模态框 (所有用户) -->
     <div id="createProductModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-card max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div class="p-6">
@@ -304,6 +304,21 @@
                     <button id="closeCreateProductModal" class="text-gray-500 hover:text-gray-700">
                         <i class="fa fa-times text-xl"></i>
                     </button>
+                </div>
+                
+                <!-- 普通用户提示 -->
+                <div id="regularUserNotice" class="hidden mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <i class="fa fa-exclamation-triangle text-yellow-400"></i>
+                        </div>
+                        <div class="ml-3">
+                            <h3 class="text-sm font-medium text-yellow-800">普通用户只可售卖游戏材料！</h3>
+                            <div class="mt-2 text-sm text-yellow-700">
+                                <p>您创建的商品将需要管理员审核通过后才能在商店中上架。</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 
                 <form id="createProductForm" class="space-y-4">
@@ -354,7 +369,7 @@
                             取消
                         </button>
                         <button type="submit" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out">
-                            创建商品
+                            提交审核
                         </button>
                     </div>
                 </form>
