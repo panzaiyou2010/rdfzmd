@@ -100,7 +100,17 @@ const CONFIG = {
         FORUM_POST_LIKE: '/api/forum/:id/like',
         FORUM_POST_AWARD: '/api/forum/:id/award',
         FORUM_POST_COMMENTS: '/api/forum/:id/comments',
-        FORUM_POST_COMMENT_DETAIL: '/api/forum/:id/comments/:commentId'
+        FORUM_POST_COMMENT_DETAIL: '/api/forum/:id/comments/:commentId',
+
+        // 商店相关
+        STORE_PRODUCTS: '/api/v1/store/products',
+        STORE_PRODUCT_DETAIL: '/api/v1/store/products/:id',
+        STORE_PURCHASE: '/api/v1/store/purchase',
+        STORE_PURCHASE_RECORDS: '/api/v1/store/purchase/records',
+        STORE_PURCHASE_RECORD_DETAIL: '/api/v1/store/purchase/records/:orderId',
+        STORE_USER_PRODUCTS: '/api/v1/store/user/products',
+        STORE_USER_PRODUCT_USE: '/api/v1/store/user/products/:id/use',
+        STORE_STATISTICS: '/api/v1/store/statistics'
     },
     
     // 本地存储键名
