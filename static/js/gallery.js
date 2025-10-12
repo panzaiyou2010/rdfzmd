@@ -1174,7 +1174,12 @@ class GalleryPage {
                 this.openPreviewModal(imageId);
                 break;
             case 'comments':
-                this.openCommentDrawer(imageId);
+                // 检查评论抽屉是否已经打开，如果是则关闭，否则打开
+                if (this.commentState && this.commentState.imageId === imageId && !this.commentDrawer.classList.contains('translate-x-full')) {
+                    this.closeCommentDrawer();
+                } else {
+                    this.openCommentDrawer(imageId);
+                }
                 break;
             case 'edit':
                 this.openImageModal('edit', imageId);
