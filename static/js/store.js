@@ -47,15 +47,15 @@ class StorePage {
                 document.getElementById('userPointsDisplay').textContent = user.points || 0;
                 
                 // 如果用户有管理员权限，显示管理相关链接
-                if (user.role === 'admin') {
-                    document.getElementById('navUsersLink').classList.remove('hidden');
-                    document.getElementById('mobileNavUsersLink').classList.remove('hidden');
-                    document.getElementById('navVouchersLink').classList.remove('hidden');
-                    document.getElementById('mobileNavVouchersLink').classList.remove('hidden');
-                    
-                    // 显示创建商品按钮
-                    document.getElementById('adminCreateProductBtn').classList.remove('hidden');
-                }
+            if (user.role === 'admin') {
+                document.getElementById('navUsersLink').classList.remove('hidden');
+                document.getElementById('mobileNavUsersLink').classList.remove('hidden');
+                document.getElementById('navVouchersLink').classList.remove('hidden');
+                document.getElementById('mobileNavVouchersLink').classList.remove('hidden');
+            }
+            
+            // 所有用户都可以看到创建商品按钮
+            document.getElementById('adminCreateProductBtn').classList.remove('hidden');
             }
         } catch (error) {
             console.error('检查登录状态失败:', error);
@@ -149,7 +149,7 @@ class StorePage {
             }
         });
         
-        // 管理员创建商品按钮
+        // 创建商品按钮
         document.getElementById('adminCreateProductBtn').addEventListener('click', () => {
             this.showCreateProductModal();
         });
@@ -410,11 +410,28 @@ class StorePage {
      * 显示创建商品模态框
      */
     showCreateProductModal() {
-        // 重置表单
-        document.getElementById('createProductForm').reset();
+        const modal = document.getElementById('createProductModal');
+        const form = document.getElementById('createProductForm');
+        const regularUserNotice = document.getElementById('regularUserNotice');
         
-        // 显示模态框
-        document.getElementById('createProductModal').classList.remove('hidden');
+        // 重置表单
+        form.reset();
+        
+        // 根据用户角色显示或隐藏提示
+        const userRole = localStorage.getItem('userRole');
+        if (userRole !== 'admin' && userRole !== 'super_admin') {
+            regularUserNotice.classList.remove('hidden');
+            // 限制普通用户只能选择游戏材料分类
+            const categorySelect = document.getElementById('productCategory');
+            categorySelect.value = 'material';
+            categorySelect.disabled = true;
+        } else {
+            regularUserNotice.classList.add('hidden');
+            const categorySelect = document.getElementById('productCategory');
+            categorySelect.disabled = false;
+        }
+        
+        modal.classList.remove('hidden');
     }
     
     /**
@@ -425,34 +442,48 @@ class StorePage {
     }
     
     /**
-     * 创建商品
-     */
-    async createProduct() {
-        try {
-            // 获取表单数据
-            const formData = new FormData(document.getElementById('createProductForm'));
-            
-            // 调用创建商品API
-            const response = await api.store.createProduct(formData);
-            
-            if (response.success) {
-                // 关闭模态框
-                this.closeCreateProductModal();
-                
-                // 显示成功提示
-                utils.showToast('商品创建成功！', 'success');
-                
-                // 重新加载商品数据
-                await this.loadProducts();
-                this.renderProducts();
-            } else {
-                utils.showToast('创建商品失败: ' + response.message, 'error');
-            }
-        } catch (error) {
-            console.error('创建商品失败:', error);
-            utils.showToast('创建商品失败，请稍后再试', 'error');
+ * 创建商品
+ */
+async createProduct() {
+    try {
+        // 获取表单数据
+        const formData = new FormData(document.getElementById('createProductForm'));
+        
+        // 获取用户角色
+        const userRole = localStorage.getItem('userRole');
+        
+        // 添加商品状态字段，非管理员创建的商品默认为待审核状态
+        if (userRole !== 'admin' && userRole !== 'super_admin') {
+            formData.append('status', 'pending');
+        } else {
+            formData.append('status', 'approved');
         }
+        
+        // 调用创建商品API
+        const response = await api.store.createProduct(formData);
+        
+        if (response.success) {
+            // 关闭模态框
+            this.closeCreateProductModal();
+            
+            // 显示成功提示
+            if (userRole !== 'admin' && userRole !== 'super_admin') {
+                utils.showToast('商品创建成功，请等待管理员审核！', 'success');
+            } else {
+                utils.showToast('商品创建成功！', 'success');
+            }
+            
+            // 重新加载商品数据
+            await this.loadProducts();
+            this.renderProducts();
+        } else {
+            utils.showToast('创建商品失败: ' + response.message, 'error');
+        }
+    } catch (error) {
+        console.error('创建商品失败:', error);
+        utils.showToast('创建商品失败，请稍后再试', 'error');
     }
+}
     
     /**
      * 显示购买成功提示
