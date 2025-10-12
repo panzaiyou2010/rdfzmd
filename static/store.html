@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RDFZ Sandbox - 商店</title>
+    <link rel="icon" type="image/png" href="images/logo.png">
+
+    <!-- 引入外部资源 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 自定义Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#16A34A',    // 主色调：绿色
+                        secondary: '#0891B2',  // 辅助色：蓝色
+                        accent: '#F59E0B',     // 强调色：橙色
+                        dark: '#1E293B',       // 深色
+                        light: '#F8FAFC',      // 浅色
+                        white: '#FFFFFF'       // 白色
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                        minecraft: ['Minecraft', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'subtle': '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+                        'card': '0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
+                        'card-hover': '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02)'
+                    }
+                },
+            }
+        }
+    </script>
+    
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col bg-white" data-page="store">
+    <!-- 顶部导航栏 -->
+    <header class="navbar bg-white text-dark shadow-subtle fixed w-full z-50">
+        <div class="container mx-auto px-4 py-4">
+            <nav class="flex justify-between items-center">
+                <!-- 左侧Logo和名称 -->
+                <div class="flex items-center gap-3">
+                    <div class="logo-container">
+                        <img src="images/logo.png" alt="RDFZ沙盒社Logo" class="h-10 w-10">
+                    </div>
+                    <span class="text-xl font-semibold tracking-wide">SandBox 沙盒社</span>
+                </div>
+                
+                <!-- 中间导航按钮 -->
+            <div id="navLinks" class="hidden md:flex items-center space-x-6">
+                <a href="index.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="home">
+                    <i class="fa fa-home mr-2" aria-hidden="true"></i>首页
+                </a>
+                <a href="forum.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="forum">
+                    <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
+                </a>
+                <a href="activities.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="activities">
+                    <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
+                </a>
+                <a href="store.html" class="nav-link btn-hover text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="store">
+                    <i class="fa fa-shopping-cart mr-2" aria-hidden="true"></i>商店
+                </a>
+                <a href="gallery.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center" data-nav="gallery">
+                    <i class="fa fa-picture-o mr-2" aria-hidden="true"></i>图库
+                </a>
+                <a id="navUsersLink" href="users.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden" data-nav="users">
+                    <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
+                </a>
+                <a id="navVouchersLink" href="vouchers.html" class="nav-link btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center hidden" data-nav="vouchers">
+                    <i class="fa fa-qrcode mr-2" aria-hidden="true"></i>积分券
+                </a>
+            </div>
+                
+                <!-- 右侧用户信息/登录按钮 -->
+                <div id="userSection" class="hidden md:flex items-center space-x-4">
+                    <!-- 未登录状态 -->
+                    <div id="notLoggedIn" class="flex items-center space-x-4">
+                        <a href="login.html" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-sign-in mr-2" aria-hidden="true"></i>登录
+                        </a>
+                        <a href="register.html" class="btn-hover bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-user-plus mr-2" aria-hidden="true"></i>注册
+                        </a>
+                    </div>
+                    
+                    <!-- 已登录状态 -->
+                    <div id="loggedIn" class="hidden items-center space-x-4">
+                        <!-- 用户头像 -->
+                        <div class="user-info">
+                            <img id="userAvatar" src="https://picsum.photos/seed/user/40/40.jpg" alt="用户头像" class="h-10 w-10 rounded-full border-2 border-gray-200">
+                        </div>
+
+                        <!-- 用户昵称 -->
+                        <div class="user-info">
+                            <span id="userNickname" class="text-dark font-medium">用户</span>
+                        </div>
+
+                        <!-- 积分 -->
+                        <div class="user-info">
+                            <div class="points-badge">
+                                <i class="fa fa-coins" aria-hidden="true"></i>
+                                <span id="userPoints">0</span>
+                            </div>
+                        </div>
+
+                        <a href="profile.html" class="btn-hover text-dark hover:text-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-user mr-2" aria-hidden="true"></i>个人中心
+                        </a>
+
+                        <button id="logoutButton" class="btn-hover bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                            <i class="fa fa-sign-out mr-2" aria-hidden="true"></i>退出登录
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 移动端菜单按钮 -->
+                <div class="md:hidden">
+                    <button id="menuButton" class="text-dark focus:outline-none p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <i class="fa fa-bars text-xl" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </nav>
+            
+            <!-- 移动端菜单内容 -->
+            <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-gray-200">
+                <div class="container mx-auto px-4 py-2">
+                    <a href="index.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="home">
+                        <i class="fa fa-home mr-2" aria-hidden="true"></i>首页
+                    </a>
+                    <a href="forum.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="forum">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>论坛
+                    </a>
+                    <a href="activities.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="activities">
+                        <i class="fa fa-calendar mr-2" aria-hidden="true"></i>活动
+                    </a>
+                    <a href="store.html" class="nav-link block px-4 py-2 text-primary transition duration-300 ease-in-out" data-nav="store">
+                        <i class="fa fa-shopping-cart mr-2" aria-hidden="true"></i>商店
+                    </a>
+                    <a href="gallery.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out" data-nav="gallery">
+                        <i class="fa fa-picture-o mr-2" aria-hidden="true"></i>图库
+                    </a>
+                    <a id="mobileNavUsersLink" href="users.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out hidden" data-nav="users">
+                        <i class="fa fa-users mr-2" aria-hidden="true"></i>用户
+                    </a>
+                    <a id="mobileNavVouchersLink" href="vouchers.html" class="nav-link block px-4 py-2 text-dark hover:text-primary transition duration-300 ease-in-out hidden" data-nav="vouchers">
+                        <i class="fa fa-qrcode mr-2" aria-hidden="true"></i>积分券
+                    </a>
+                    <div id="mobileUserSection">
+                        <!-- 移动端用户相关菜单将通过JS动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主内容区域 -->
+    <main class="flex-grow pt-24 pb-20 px-4 bg-gradient-to-b from-white via-white to-gray-50">
+        <div class="container mx-auto">
+            <!-- 页面标题 -->
+            <div class="text-center mb-12">
+                <h1 class="text-4xl md:text-5xl font-bold text-primary mb-4">沙盒商店</h1>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                    使用积分兑换各种精美商品和特权，提升你的沙盒体验！
+                </p>
+            </div>
+            
+            <!-- 积分余额显示 -->
+            <div class="bg-white rounded-xl shadow-card p-6 mb-8 flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                        <i class="fa fa-coins text-2xl text-primary"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-semibold text-dark">我的积分</h2>
+                        <p class="text-2xl font-bold text-primary" id="userPointsDisplay">0</p>
+                    </div>
+                </div>
+                <div>
+                    <a href="profile.html" class="btn-hover bg-white hover:bg-gray-50 text-primary border border-primary font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out flex items-center">
+                        <i class="fa fa-plus-circle mr-2" aria-hidden="true"></i>获取更多积分
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 商品分类筛选 -->
+            <div class="flex flex-wrap gap-3 mb-8">
+                <button class="category-filter active bg-primary text-white px-4 py-2 rounded-lg transition duration-300" data-category="all">
+                    全部商品
+                </button>
+                <button class="category-filter bg-white hover:bg-gray-100 text-dark px-4 py-2 rounded-lg transition duration-300" data-category="avatar">
+                    头像框
+                </button>
+                <button class="category-filter bg-white hover:bg-gray-100 text-dark px-4 py-2 rounded-lg transition duration-300" data-category="decoration">
+                    装饰品
+                </button>
+                <button class="category-filter bg-white hover:bg-gray-100 text-dark px-4 py-2 rounded-lg transition duration-300" data-category="privilege">
+                    特权
+                </button>
+                <button class="category-filter bg-white hover:bg-gray-100 text-dark px-4 py-2 rounded-lg transition duration-300" data-category="material">
+                    游戏材料
+                </button>
+                <button id="adminCreateProductBtn" class="hidden bg-secondary hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition duration-300">
+                    <i class="fa fa-plus mr-2"></i>创建商品
+                </button>
+            </div>
+            
+            <!-- 商品列表 -->
+            <div id="productsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
+                <!-- 商品卡片将通过JS动态加载 -->
+            </div>
+            
+            <!-- 加载更多按钮 -->
+            <div class="text-center">
+                <button id="loadMoreProducts" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-3 px-8 rounded-lg transition duration-300 ease-in-out">
+                    加载更多商品
+                </button>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 商品详情模态框 -->
+    <div id="productModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-card max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 id="modalProductName" class="text-2xl font-bold text-dark"></h3>
+                    <button id="closeProductModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="flex flex-col md:flex-row gap-6 mb-6">
+                    <div class="md:w-1/2">
+                        <img id="modalProductImage" src="" alt="" class="w-full h-64 object-cover rounded-lg">
+                    </div>
+                    <div class="md:w-1/2">
+                        <div class="mb-4">
+                            <span class="text-gray-600">价格</span>
+                            <p id="modalProductPrice" class="text-2xl font-bold text-primary"></p>
+                        </div>
+                        <div class="mb-4">
+                            <span class="text-gray-600">分类</span>
+                            <p id="modalProductCategory" class="text-lg font-medium"></p>
+                        </div>
+                        <div class="mb-4">
+                            <span class="text-gray-600">库存</span>
+                            <p id="modalProductStock" class="text-lg font-medium"></p>
+                        </div>
+                        <div class="mb-6">
+                            <span class="text-gray-600">商品描述</span>
+                            <p id="modalProductDescription" class="text-gray-700"></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end">
+                    <button id="purchaseProduct" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-3 px-8 rounded-lg transition duration-300 ease-in-out">
+                        立即购买
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 购买确认模态框 -->
+    <div id="purchaseConfirmModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-card max-w-md w-full">
+            <div class="p-6">
+                <h3 class="text-xl font-bold text-dark mb-4">确认购买</h3>
+                <p class="text-gray-700 mb-6">确定要花费 <span id="confirmPrice" class="font-bold text-primary"></span> 积分购买 <span id="confirmProductName" class="font-bold"></span> 吗？</p>
+                <div class="flex justify-end space-x-3">
+                    <button id="cancelPurchase" class="btn-hover bg-white hover:bg-gray-50 text-dark border border-gray-300 font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out">
+                        取消
+                    </button>
+                    <button id="confirmPurchase" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out">
+                        确认购买
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 购买成功提示 -->
+    <div id="purchaseSuccessToast" class="fixed bottom-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 transition-transform duration-300 z-50">
+        <div class="flex items-center">
+            <i class="fa fa-check-circle mr-2"></i>
+            <span>购买成功！</span>
+        </div>
+    </div>
+    
+    <!-- 创建商品模态框 (管理员) -->
+    <div id="createProductModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-card max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <h3 class="text-2xl font-bold text-dark">创建新商品</h3>
+                    <button id="closeCreateProductModal" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form id="createProductForm" class="space-y-4">
+                    <div>
+                        <label for="productName" class="block text-sm font-medium text-gray-700 mb-1">商品名称 <span class="text-red-500">*</span></label>
+                        <input type="text" id="productName" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    
+                    <div>
+                        <label for="productDescription" class="block text-sm font-medium text-gray-700 mb-1">商品描述 <span class="text-red-500">*</span></label>
+                        <textarea id="productDescription" name="description" rows="3" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label for="productPrice" class="block text-sm font-medium text-gray-700 mb-1">商品价格(积分) <span class="text-red-500">*</span></label>
+                        <input type="number" id="productPrice" name="price" min="1" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    
+                    <div>
+                        <label for="productCategory" class="block text-sm font-medium text-gray-700 mb-1">商品分类 <span class="text-red-500">*</span></label>
+                        <select id="productCategory" name="category" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="">请选择分类</option>
+                            <option value="avatar">头像框</option>
+                            <option value="decoration">装饰品</option>
+                            <option value="privilege">特权</option>
+                            <option value="material">游戏材料</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="productStock" class="block text-sm font-medium text-gray-700 mb-1">商品库存 <span class="text-red-500">*</span></label>
+                        <input type="number" id="productStock" name="stock" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    
+                    <div>
+                        <label for="productDetails" class="block text-sm font-medium text-gray-700 mb-1">商品详细描述</label>
+                        <textarea id="productDetails" name="details" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label for="productImage" class="block text-sm font-medium text-gray-700 mb-1">商品图片</label>
+                        <input type="file" id="productImage" name="image" accept="image/*" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                        <p class="mt-1 text-sm text-gray-500">支持 JPG、PNG 格式，建议尺寸 300x200 像素</p>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" id="cancelCreateProduct" class="btn-hover bg-white hover:bg-gray-50 text-dark border border-gray-300 font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out">
+                            取消
+                        </button>
+                        <button type="submit" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium py-2 px-4 rounded-lg transition duration-300 ease-in-out">
+                            创建商品
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <img src="images/logo.png" alt="RDFZ沙盒社Logo" class="h-10 w-10">
+                        <span class="text-xl font-semibold">SandBox 沙盒社</span>
+                    </div>
+                    <p class="text-gray-400">
+                        探索无限可能，创造你的世界。
+                    </p>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">快速链接</h4>
+                    <ul class="space-y-2">
+                        <li><a href="index.html" class="text-gray-400 hover:text-white transition">首页</a></li>
+                        <li><a href="forum.html" class="text-gray-400 hover:text-white transition">论坛</a></li>
+                        <li><a href="activities.html" class="text-gray-400 hover:text-white transition">活动</a></li>
+                        <li><a href="store.html" class="text-gray-400 hover:text-white transition">商店</a></li>
+                        <li><a href="gallery.html" class="text-gray-400 hover:text-white transition">图库</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">关于我们</h4>
+                    <ul class="space-y-2">
+                        <li><a href="about.html" class="text-gray-400 hover:text-white transition">关于沙盒社</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition">团队成员</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition">联系方式</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">关注我们</h4>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fa fa-weixin text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fa fa-weibo text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fa fa-github text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2025 RDFZ SandBox 沙盒社. 保留所有权利.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- 引入JavaScript文件 -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
