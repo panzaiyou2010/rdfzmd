@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import imghdr
 from datetime import datetime, timezone
 from pathlib import Path
 import shutil
-from typing import Iterable, Optional, Sequence
+from typing import Iterable, Sequence
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile, status
@@ -111,11 +110,34 @@ class ImageService:
             raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="File exceeds 5MB limit")
         return data
 
+    def _detect_image_format(self, data: bytes) -> str | None:
+        """检测图片格式，替代 imghdr.what()"""
+        if not data:
+            return None
+        
+        # JPEG
+        if data.startswith(b'\xff\xd8\xff'):
+            return 'jpeg'
+        
+        # PNG
+        if data.startswith(b'\x89PNG\r\n\x1a\n'):
+            return 'png'
+        
+        # GIF
+        if data.startswith(b'GIF87a') or data.startswith(b'GIF89a'):
+            return 'gif'
+        
+        # WebP
+        if data.startswith(b'RIFF') and b'WEBP' in data[:12]:
+            return 'webp'
+        
+        return None
+
     def _determine_extension(self, upload: UploadFile, data: bytes) -> tuple[str, str]:
         content_type = (upload.content_type or "").lower()
         ext = ALLOWED_CONTENT_TYPES.get(content_type)
         if not ext:
-            detected = imghdr.what(None, h=data)
+            detected = self._detect_image_format(data)
             if detected in ("jpeg", "jpg"):
                 ext = "jpg"
                 content_type = "image/jpeg"
