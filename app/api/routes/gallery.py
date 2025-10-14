@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from typing import Iterable, List, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...api.deps import get_current_admin, get_current_user
+from ...api.deps import get_current_admin, get_current_user, get_current_user_optional
 from ...core.database import get_db
 from ...models.image import Image
 from ...models.user import User
@@ -356,3 +356,79 @@ async def delete_comment(
         raise HTTPException(status_code=404, detail="Comment not found")
     await image_service.delete_comment(db, image, comment, current_user)
     return {"code": 0, "message": "Deleted", "data": {"id": comment_id}}
+
+
+# -------------------------------------------------------------
+# 管理功能端点
+# -------------------------------------------------------------
+
+@router.get("/admin/stats", response_model=ApiResponse[dict])
+async def get_gallery_stats(
+    db: AsyncSession = Depends(get_db),
+    _admin: User = Depends(get_current_admin),
+):
+    """获取图库统计信息（管理员专用）"""
+    stats = await image_service.get_gallery_stats(db)
+    return {"code": 0, "message": "OK", "data": stats}
+
+
+@router.post("/admin/batch-approve", response_model=ApiResponse[dict])
+async def batch_approve_images(
+    image_ids: List[str],
+    approved: bool,
+    reason: Optional[str] = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_admin),
+):
+    """批量审核图片（管理员专用）"""
+    count = await image_service.batch_approve_images(
+        db, 
+        image_ids=image_ids, 
+        approved=approved, 
+        operator=current_user, 
+        reason=reason
+    )
+    return {
+        "code": 0, 
+        "message": "OK", 
+        "data": {"count": count, "approved": approved}
+    }
+
+
+@router.get("/{image_id}/review-history", response_model=ApiResponse[List[dict]])
+async def get_image_review_history(
+    image_id: str,
+    db: AsyncSession = Depends(get_db),
+    _admin: User = Depends(get_current_admin),
+):
+    """获取图片审核历史（管理员专用）"""
+    await image_service.get_image(db, image_id)
+    history = await image_service.get_image_review_history(db, image_id)
+    
+    result = []
+    for record in history:
+        result.append({
+            "id": record.id,
+            "imageId": record.image_id,
+            "reviewerId": record.reviewer_id,
+            "reviewer": _serialize_user(record.reviewer) if hasattr(record, 'reviewer') else None,
+            "previousStatus": record.previous_status.value if hasattr(record.previous_status, "value") else str(record.previous_status),
+            "newStatus": record.new_status.value if hasattr(record.new_status, "value") else str(record.new_status),
+            "reviewNotes": record.review_notes,
+            "actionType": record.action_type,
+            "createdAt": record.created_at,
+        })
+    
+    return {"code": 0, "message": "OK", "data": result}
+
+
+@router.get("/{image_id}/liked", response_model=ApiResponse[dict])
+async def check_user_liked_image(
+    image_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """检查当前用户是否已点赞图片"""
+    await image_service.get_image(db, image_id)
+    liked = await image_service.check_user_liked_image(db, current_user.id, image_id)
+    return {"code": 0, "message": "OK", "data": {"liked": liked}}

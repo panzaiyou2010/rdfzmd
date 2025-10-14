@@ -2,15 +2,23 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from pathlib import Path
-import shutil
 from typing import Iterable, Sequence
 from uuid import uuid4
+import shutil
+import hashlib
+import io
 
-from fastapi import HTTPException, UploadFile, status
+from fastapi import HTTPException, UploadFile, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+try:
+    from PIL import Image as PILImage
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
+
 from ..models.content_like import ContentLike, ContentLikeType
-from ..models.image import Image, ImageCategory, ImageComment, ImageStatus, ImageTag
+from ..models.image import Image, ImageCategory, ImageComment, ImageStatus, ImageTag, ImageReviewHistory, ImageViewLog
 from ..models.user import User
 from ..repositories.image_repository import image_repository
 
@@ -148,15 +156,63 @@ class ImageService:
             raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported image format")
         return content_type, ext
 
+    def _get_image_info(self, data: bytes) -> tuple[int | None, int | None]:
+        """获取图片尺寸信息"""
+        if not PIL_AVAILABLE:
+            return None, None
+        
+        try:
+            with io.BytesIO(data) as buffer:
+                with PILImage.open(buffer) as img:
+                    return img.width, img.height
+        except Exception:
+            return None, None
+
+    def _generate_thumbnail(self, data: bytes, max_size: tuple[int, int] = (300, 300)) -> bytes | None:
+        """生成缩略图，返回缩略图数据"""
+        if not PIL_AVAILABLE:
+            return None
+        
+        try:
+            with io.BytesIO(data) as buffer:
+                with PILImage.open(buffer) as img:
+                    # 转换为RGB模式（处理RGBA等模式）
+                    if img.mode != 'RGB':
+                        img = img.convert('RGB')
+                    
+                    # 生成缩略图
+                    img.thumbnail(max_size, PILImage.Resampling.LANCZOS)
+                    
+                    # 保存为JPEG格式
+                    output_buffer = io.BytesIO()
+                    img.save(output_buffer, format='JPEG', quality=85, optimize=True)
+                    return output_buffer.getvalue()
+        except Exception:
+            return None
+
     def _store_file(self, *, data: bytes, ext: str) -> tuple[str, str, str]:
         filename = f"{uuid4().hex}.{ext}"
         storage_path = self.upload_dir / filename
+        
+        # 保存原图
         with storage_path.open("wb") as f:
             f.write(data)
+        
         relative_path = str(UPLOAD_SUBDIR / filename)
         url = f"/static/{relative_path.replace(chr(92), '/')}"
-        # 目前未生成缩略图，返回与原图一致的 URL
-        return str(storage_path), url, url
+        
+        # 生成缩略图
+        thumbnail_url = url  # 默认使用原图URL
+        thumbnail_data = self._generate_thumbnail(data)
+        if thumbnail_data:
+            thumb_filename = f"{uuid4().hex}_thumb.jpg"
+            thumb_path = self.upload_dir / thumb_filename
+            with thumb_path.open("wb") as f:
+                f.write(thumbnail_data)
+            thumb_relative = str(UPLOAD_SUBDIR / thumb_filename)
+            thumbnail_url = f"/static/{thumb_relative.replace(chr(92), '/')}"
+        
+        return str(storage_path), url, thumbnail_url
 
     # -------------------------------------------------------------
     # Core operations
@@ -218,6 +274,9 @@ class ImageService:
         data = await self._read_file(upload)
         content_type, ext = self._determine_extension(upload, data)
         storage_path, url, thumbnail_url = self._store_file(data=data, ext=ext)
+        
+        # 获取图片尺寸信息
+        width, height = self._get_image_info(data)
 
         resolved_category = await self._resolve_category(db, category_id)
         tags = await self._resolve_tags(db, tag_names, commit=False)
@@ -240,6 +299,8 @@ class ImageService:
             storage_path=storage_path,
             mime_type=content_type,
             file_size=len(data),
+            width=width,
+            height=height,
             status=status_enum,
             is_comments_enabled=is_comments_enabled,
         )
@@ -308,10 +369,27 @@ class ImageService:
         operator: User,
         reason: str | None = None,
     ) -> Image:
-        image.status = ImageStatus.APPROVED if approved else ImageStatus.REJECTED
+        previous_status = image.status
+        new_status = ImageStatus.APPROVED if approved else ImageStatus.REJECTED
+        
+        # 记录审核历史
+        await image_repository.create_review_history(
+            db,
+            image_id=image.id,
+            reviewer_id=operator.id,
+            previous_status=previous_status,
+            new_status=new_status,
+            review_notes=reason,
+            action_type="approve" if approved else "reject",
+            commit=False
+        )
+        
+        # 更新图片状态
+        image.status = new_status
         image.approved_at = datetime.now(timezone.utc)
         image.approved_by_id = operator.id
         image.review_notes = reason if not approved else None
+        
         await image_repository.save_image(db, image, commit=False)
         await db.commit()
         await db.refresh(image)
@@ -337,8 +415,53 @@ class ImageService:
         await db.refresh(image)
         return image
 
-    async def increment_views(self, db: AsyncSession, image: Image) -> Image:
-        return await image_repository.increment_views(db, image)
+    def _get_client_identifier(self, request: Request | None, user: User | None) -> tuple[str | None, str | None]:
+        """获取客户端标识符（用户ID或IP地址）"""
+        user_id = user.id if user else None
+        ip_address = None
+        
+        if request:
+            # 尝试获取真实IP地址
+            forwarded_for = request.headers.get("X-Forwarded-For")
+            if forwarded_for:
+                ip_address = forwarded_for.split(",")[0].strip()
+            else:
+                ip_address = request.client.host if request.client else None
+        
+        return user_id, ip_address
+
+    async def increment_views(
+        self, 
+        db: AsyncSession, 
+        image: Image, 
+        *,
+        request: Request | None = None,
+        user: User | None = None
+    ) -> Image:
+        """增加浏览量，防止重复计数"""
+        user_id, ip_address = self._get_client_identifier(request, user)
+        
+        # 检查是否已经浏览过（24小时内）
+        should_increment = await image_repository.should_increment_view(
+            db, 
+            image_id=image.id, 
+            user_id=user_id, 
+            ip_address=ip_address
+        )
+        
+        if should_increment:
+            # 记录浏览日志
+            await image_repository.create_view_log(
+                db, 
+                image_id=image.id, 
+                user_id=user_id, 
+                ip_address=ip_address,
+                user_agent=request.headers.get("User-Agent") if request else None
+            )
+            # 增加浏览量
+            return await image_repository.increment_views(db, image)
+        
+        return image
 
     # -------------------------------------------------------------
     # Likes & comments
@@ -406,6 +529,46 @@ class ImageService:
 
     async def list_comments(self, db: AsyncSession, image_id: str) -> Sequence[ImageComment]:
         return await image_repository.list_comments(db, image_id)
+
+    # -------------------------------------------------------------
+    # 管理功能
+    # -------------------------------------------------------------
+    async def get_gallery_stats(self, db: AsyncSession) -> dict:
+        """获取图库统计信息"""
+        return await image_repository.get_gallery_stats(db)
+
+    async def batch_approve_images(
+        self, 
+        db: AsyncSession, 
+        image_ids: Sequence[str], 
+        approved: bool, 
+        operator: User, 
+        reason: str | None = None
+    ) -> int:
+        """批量审核图片"""
+        count = 0
+        for image_id in image_ids:
+            try:
+                image = await self.get_image(db, image_id)
+                if image.status == ImageStatus.PENDING:
+                    await self.approve_image(db, image, approved=approved, operator=operator, reason=reason)
+                    count += 1
+            except HTTPException:
+                continue  # 跳过不存在的图片
+        return count
+
+    async def get_image_review_history(self, db: AsyncSession, image_id: str) -> Sequence:
+        """获取图片审核历史"""
+        return await image_repository.get_review_history(db, image_id)
+
+    async def check_user_liked_image(self, db: AsyncSession, user_id: str, image_id: str) -> bool:
+        """检查用户是否已点赞图片"""
+        like = await image_repository.get_like(db, user_id=user_id, image_id=image_id)
+        return like is not None
+
+    async def get_user_liked_images(self, db: AsyncSession, user_id: str, image_ids: Sequence[str]) -> set[str]:
+        """批量检查用户点赞状态"""
+        return await image_repository.get_user_liked_images(db, user_id, image_ids)
 
 
 image_service = ImageService()

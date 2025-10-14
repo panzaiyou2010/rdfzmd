@@ -141,6 +141,17 @@ class Image(BaseModel, SoftDeleteMixin):
         cascade=DELETE_ORPHAN_CASCADE,
         overlaps="image_links,post",
     )
+    review_history: Mapped[list["ImageReviewHistory"]] = relationship(
+        "ImageReviewHistory",
+        back_populates="image",
+        cascade=DELETE_ORPHAN_CASCADE,
+        order_by="ImageReviewHistory.created_at.desc()",
+    )
+    view_logs: Mapped[list["ImageViewLog"]] = relationship(
+        "ImageViewLog",
+        back_populates="image",
+        cascade=DELETE_ORPHAN_CASCADE,
+    )
 
 
 class ImageComment(BaseModel, SoftDeleteMixin):
@@ -167,3 +178,42 @@ class ImageComment(BaseModel, SoftDeleteMixin):
         back_populates="parent",
         cascade=DELETE_ORPHAN_CASCADE,
     )
+
+
+class ImageReviewHistory(BaseModel):
+    """图片审核历史记录"""
+
+    __tablename__ = "image_review_history"
+
+    image_id: Mapped[str] = mapped_column(String(36), ForeignKey("images.id"), index=True)
+    reviewer_id: Mapped[str] = mapped_column(String(36), ForeignKey(USERS_ID_FK), index=True)
+    
+    previous_status: Mapped[ImageStatus] = mapped_column(
+        SAEnum(ImageStatus, name="image_status"),
+        nullable=False
+    )
+    new_status: Mapped[ImageStatus] = mapped_column(
+        SAEnum(ImageStatus, name="image_status"),
+        nullable=False
+    )
+    review_notes: Mapped[str | None] = mapped_column(Text, default=None)
+    action_type: Mapped[str] = mapped_column(String(50), nullable=False)  # approve, reject, status_change
+
+    image: Mapped[Image] = relationship("Image", back_populates="review_history")
+    reviewer: Mapped["User"] = relationship("User", foreign_keys=[reviewer_id])
+
+
+class ImageViewLog(BaseModel):
+    """图片浏览记录（防重复计数）"""
+
+    __tablename__ = "image_view_logs"
+
+    image_id: Mapped[str] = mapped_column(String(36), ForeignKey("images.id"), index=True)
+    user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey(USERS_ID_FK), index=True, default=None)
+    ip_address: Mapped[str | None] = mapped_column(String(45), index=True, default=None)  # Support IPv6
+    user_agent: Mapped[str | None] = mapped_column(String(512), default=None)
+    
+    viewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, index=True)
+
+    image: Mapped[Image] = relationship("Image", back_populates="view_logs")
+    viewer: Mapped[Optional["User"]] = relationship("User", foreign_keys=[user_id])

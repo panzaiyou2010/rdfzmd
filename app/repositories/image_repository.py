@@ -16,6 +16,8 @@ from ..models.image import (
     ImageStatus,
     ImageTag,
     ImageTagLink,
+    ImageReviewHistory,
+    ImageViewLog,
 )
 
 
@@ -295,6 +297,158 @@ class ImageRepository:
         await db.delete(like)
         if commit:
             await db.commit()
+
+    async def get_user_liked_images(self, db: AsyncSession, user_id: str, image_ids: Sequence[str]) -> set[str]:
+        """批量获取用户点赞的图片ID"""
+        if not image_ids:
+            return set()
+        
+        stmt = select(ContentLike.content_id).where(
+            ContentLike.user_id == user_id,
+            ContentLike.content_type == ContentLikeType.IMAGE,
+            ContentLike.content_id.in_(image_ids),
+        )
+        result = await db.execute(stmt)
+        return set(result.scalars().all())
+
+    # ------------------- view logs -------------------
+    async def should_increment_view(
+        self, 
+        db: AsyncSession, 
+        *,
+        image_id: str, 
+        user_id: str | None = None, 
+        ip_address: str | None = None,
+        hours_threshold: int = 24
+    ) -> bool:
+        """检查是否应该增加浏览量（防重复计数）"""
+        if not user_id and not ip_address:
+            return True  # 无法识别客户端，允许计数
+        
+        from datetime import timedelta
+        threshold_time = datetime.now(timezone.utc) - timedelta(hours=hours_threshold)
+        
+        filters = [
+            ImageViewLog.image_id == image_id,
+            ImageViewLog.viewed_at > threshold_time,
+        ]
+        
+        if user_id:
+            filters.append(ImageViewLog.user_id == user_id)
+        elif ip_address:
+            filters.append(ImageViewLog.ip_address == ip_address)
+        
+        stmt = select(func.count(ImageViewLog.id)).where(*filters)
+        result = await db.execute(stmt)
+        count = result.scalar_one()
+        
+        return count == 0
+
+    async def create_view_log(
+        self, 
+        db: AsyncSession, 
+        *,
+        image_id: str, 
+        user_id: str | None = None, 
+        ip_address: str | None = None,
+        user_agent: str | None = None,
+        commit: bool = True
+    ) -> None:
+        """创建浏览记录"""
+        view_log = ImageViewLog(
+            image_id=image_id,
+            user_id=user_id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        db.add(view_log)
+        if commit:
+            await db.commit()
+        else:
+            await db.flush()
+
+    # ------------------- review history -------------------
+    async def create_review_history(
+        self,
+        db: AsyncSession,
+        *,
+        image_id: str,
+        reviewer_id: str,
+        previous_status: ImageStatus,
+        new_status: ImageStatus,
+        review_notes: str | None = None,
+        action_type: str = "review",
+        commit: bool = True,
+    ) -> None:
+        """创建审核历史记录"""
+        history = ImageReviewHistory(
+            image_id=image_id,
+            reviewer_id=reviewer_id,
+            previous_status=previous_status,
+            new_status=new_status,
+            review_notes=review_notes,
+            action_type=action_type,
+        )
+        db.add(history)
+        if commit:
+            await db.commit()
+        else:
+            await db.flush()
+
+    async def get_review_history(self, db: AsyncSession, image_id: str) -> Sequence[ImageReviewHistory]:
+        """获取图片审核历史"""
+        stmt = (
+            select(ImageReviewHistory)
+            .options(selectinload(ImageReviewHistory.reviewer))
+            .where(ImageReviewHistory.image_id == image_id)
+            .order_by(ImageReviewHistory.created_at.desc())
+        )
+        result = await db.execute(stmt)
+        return result.scalars().all()
+
+    # ------------------- statistics -------------------
+    async def get_gallery_stats(self, db: AsyncSession) -> dict:
+        """获取图库统计信息"""
+        # 总图片数
+        total_stmt = select(func.count(Image.id)).where(Image.deleted_at.is_(None))
+        total_result = await db.execute(total_stmt)
+        total_count = total_result.scalar_one()
+        
+        # 按状态统计
+        status_stmt = (
+            select(Image.status, func.count(Image.id))
+            .where(Image.deleted_at.is_(None))
+            .group_by(Image.status)
+        )
+        status_result = await db.execute(status_stmt)
+        status_counts = dict(status_result.all())
+        
+        # 精选图片数
+        featured_stmt = select(func.count(Image.id)).where(
+            Image.deleted_at.is_(None),
+            Image.is_featured.is_(True),
+        )
+        featured_result = await db.execute(featured_stmt)
+        featured_count = featured_result.scalar_one()
+        
+        # 今日上传
+        from datetime import date
+        today = date.today()
+        today_stmt = select(func.count(Image.id)).where(
+            Image.deleted_at.is_(None),
+            func.date(Image.created_at) == today,
+        )
+        today_result = await db.execute(today_stmt)
+        today_count = today_result.scalar_one()
+        
+        return {
+            "total": total_count,
+            "pending": status_counts.get(ImageStatus.PENDING, 0),
+            "approved": status_counts.get(ImageStatus.APPROVED, 0),
+            "rejected": status_counts.get(ImageStatus.REJECTED, 0),
+            "featured": featured_count,
+            "today": today_count,
+        }
 
 
 image_repository = ImageRepository()
