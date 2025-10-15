@@ -167,6 +167,7 @@ async def list_images(
     sort_field: str = Query("created_at", alias="sortField"),
     sort_order: str = Query("desc", alias="sortOrder"),
     db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     images, total = await image_service.list_images(
         db,
@@ -180,6 +181,7 @@ async def list_images(
         search=search,
         sort_field=sort_field,
         sort_order=sort_order,
+        current_user=current_user,
     )
     items = [_serialize_summary(image) for image in images]
     total_pages = (total + limit - 1) // limit if total else 0
@@ -195,9 +197,14 @@ async def list_images(
 
 
 @router.get("/{image_id}", response_model=ApiResponse[ImageDetail])
-async def get_image_detail(image_id: str, db: AsyncSession = Depends(get_db)):
-    image = await image_service.get_image(db, image_id)
-    image = await image_service.increment_views(db, image)
+async def get_image_detail(
+    image_id: str, 
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    image = await image_service.get_image(db, image_id, current_user=current_user)
+    image = await image_service.increment_views(db, image, request=request, user=current_user)
     comments = await image_service.list_comments(db, image_id)
     detail = _serialize_detail(image, comments)
     return {"code": 0, "message": "OK", "data": detail}
@@ -228,7 +235,8 @@ async def upload_image(
         is_comments_enabled=is_comments_enabled,
         status_value=status_value,
     )
-    image = await image_service.get_image(db, image.id)
+    # 创建后立即获取，跳过权限检查
+    image = await image_service.get_image(db, image.id, allow_all_status=True)
     detail = _serialize_detail(image)
     return {"code": 0, "message": "Created", "data": detail}
 
@@ -240,7 +248,8 @@ async def update_image(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    image = await image_service.get_image(db, image_id)
+    # 编辑需要通过权限检查（所有者或管理员）
+    image = await image_service.get_image(db, image_id, current_user=current_user, allow_all_status=True)
     _ensure_owner_or_admin(image, current_user)
     allow_status = current_user.role in {"admin", "super_admin"}
     updated = await image_service.update_image(
@@ -264,7 +273,8 @@ async def delete_image(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    image = await image_service.get_image(db, image_id)
+    # 删除需要通过权限检查（所有者或管理员）
+    image = await image_service.get_image(db, image_id, current_user=current_user, allow_all_status=True)
     _ensure_owner_or_admin(image, current_user)
     await image_service.delete_image(db, image)
     return {"code": 0, "message": "Deleted", "data": {"id": image_id}}
@@ -277,7 +287,8 @@ async def approve_image(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    image = await image_service.get_image(db, image_id)
+    # 管理员审核，跳过权限检查
+    image = await image_service.get_image(db, image_id, allow_all_status=True)
     updated = await image_service.approve_image(
         db,
         image,
@@ -296,7 +307,8 @@ async def set_featured(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    image = await image_service.get_image(db, image_id)
+    # 管理员设置精选，跳过权限检查
+    image = await image_service.get_image(db, image_id, allow_all_status=True)
     updated = await image_service.set_featured(db, image, featured=payload.featured, operator=current_user)
     summary = _serialize_summary(updated)
     return {"code": 0, "message": "OK", "data": summary}
@@ -308,7 +320,8 @@ async def toggle_like(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    image = await image_service.get_image(db, image_id)
+    # 点赞需要是已审核通过的图片
+    image = await image_service.get_image(db, image_id, current_user=current_user)
     liked, like_count = await image_service.toggle_like(db, image, current_user)
     return {
         "code": 0,
@@ -318,8 +331,13 @@ async def toggle_like(
 
 
 @router.get("/{image_id}/comments", response_model=ApiResponse[List[ImageCommentOut]])
-async def list_comments(image_id: str, db: AsyncSession = Depends(get_db)):
-    await image_service.get_image(db, image_id)
+async def list_comments(
+    image_id: str, 
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    # 评论列表需要先验证图片访问权限
+    await image_service.get_image(db, image_id, current_user=current_user)
     comments = await image_service.list_comments(db, image_id)
     payload = [_serialize_comment(comment) for comment in comments]
     return {"code": 0, "message": "OK", "data": payload}
@@ -332,7 +350,8 @@ async def add_comment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    image = await image_service.get_image(db, image_id)
+    # 只能对已审核通过的图片评论
+    image = await image_service.get_image(db, image_id, current_user=current_user)
     comment = await image_service.add_comment(
         db,
         image,
@@ -350,7 +369,8 @@ async def delete_comment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    image = await image_service.get_image(db, image_id)
+    # 删除评论前需要验证图片权限
+    image = await image_service.get_image(db, image_id, current_user=current_user, allow_all_status=True)
     comment = await image_repository.get_comment(db, comment_id)
     if not comment:
         raise HTTPException(status_code=404, detail="Comment not found")
@@ -402,7 +422,8 @@ async def get_image_review_history(
     _admin: User = Depends(get_current_admin),
 ):
     """获取图片审核历史（管理员专用）"""
-    await image_service.get_image(db, image_id)
+    # 管理员查看审核历史，跳过权限检查
+    await image_service.get_image(db, image_id, allow_all_status=True)
     history = await image_service.get_image_review_history(db, image_id)
     
     result = []
@@ -429,6 +450,7 @@ async def check_user_liked_image(
     current_user: User = Depends(get_current_user),
 ):
     """检查当前用户是否已点赞图片"""
-    await image_service.get_image(db, image_id)
+    # 只能查看已审核通过的图片点赞状态
+    await image_service.get_image(db, image_id, current_user=current_user)
     liked = await image_service.check_user_liked_image(db, current_user.id, image_id)
     return {"code": 0, "message": "OK", "data": {"liked": liked}}

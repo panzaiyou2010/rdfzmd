@@ -438,55 +438,95 @@
     </div>
 
     <!-- 图片预览模态框 -->
-    <div id="imagePreviewModal" class="modal hidden fixed inset-0 z-50 items-center justify-center">
+    <div id="imagePreviewModal" class="modal hidden fixed inset-0 z-50 items-center justify-center bg-black bg-opacity-75">
         <div class="modal-overlay absolute inset-0"></div>
-        <div class="modal-content relative bg-white rounded-2xl shadow-card max-w-5xl w-full mx-4 overflow-hidden">
-            <button id="closePreviewModal" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600" aria-label="关闭预览">
+        
+        <!-- 导航按钮 - 上一张 -->
+        <button id="previewPrevButton" class="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-white bg-opacity-90 hover:bg-opacity-100 text-dark rounded-full w-12 h-12 flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110" aria-label="上一张">
+            <i class="fa fa-chevron-left text-xl"></i>
+        </button>
+        
+        <!-- 导航按钮 - 下一张 -->
+        <button id="previewNextButton" class="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-white bg-opacity-90 hover:bg-opacity-100 text-dark rounded-full w-12 h-12 flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110" aria-label="下一张">
+            <i class="fa fa-chevron-right text-xl"></i>
+        </button>
+        
+        <div class="modal-content relative bg-white rounded-2xl shadow-card max-w-6xl w-full mx-4 overflow-hidden max-h-[90vh] flex flex-col">
+            <button id="closePreviewModal" class="absolute top-4 right-4 z-10 bg-white bg-opacity-90 hover:bg-opacity-100 text-dark rounded-full w-10 h-10 flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110" aria-label="关闭预览">
                 <i class="fa fa-times text-xl"></i>
             </button>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6">
-                <div class="preview-image-wrapper relative rounded-2xl overflow-hidden bg-gray-100">
-                    <img id="previewImage" src="" alt="预览图" class="w-full h-full object-contain max-h-[70vh]" loading="lazy" />
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-0 flex-1 overflow-hidden">
+                <!-- 左侧：图片展示区 -->
+                <div class="preview-image-wrapper relative bg-gray-900 flex items-center justify-center min-h-[300px] lg:min-h-[500px] overflow-hidden">
+                    <img id="previewImage" src="" alt="预览图" class="w-full h-full object-contain max-h-[80vh] cursor-zoom-in transition-transform duration-300" loading="lazy" />
+                    <!-- 图片信息叠加层 -->
+                    <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4 text-white text-sm">
+                        <div class="flex items-center justify-between">
+                            <span id="previewImageInfo" class="text-xs opacity-80"></span>
+                            <button id="previewDownloadButton" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-3 py-1 rounded-lg text-xs flex items-center gap-1 transition-all" title="下载原图">
+                                <i class="fa fa-download"></i> 下载
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <div class="space-y-5">
+                
+                <!-- 右侧：详细信息区 -->
+                <div class="p-6 overflow-y-auto space-y-5 bg-white">
                     <header class="space-y-2">
-                        <div class="flex items-start gap-3">
+                        <div class="flex items-start gap-3 flex-wrap">
                             <span id="previewStatus" class="gallery-status-badge hidden"></span>
                             <span id="previewFeatured" class="gallery-featured-badge hidden">精选</span>
                         </div>
                         <h2 id="previewTitle" class="text-2xl font-semibold text-dark">图片标题</h2>
                         <p id="previewSubtitle" class="text-sm text-gray-500"></p>
                     </header>
-                    <p id="previewDescription" class="text-gray-600 leading-relaxed"></p>
+                    
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-500 mb-2">描述</h3>
+                        <p id="previewDescription" class="text-gray-600 leading-relaxed"></p>
+                    </div>
+                    
                     <div>
                         <h3 class="text-sm font-semibold text-gray-500 mb-2">标签</h3>
                         <div id="previewTags" class="flex flex-wrap gap-2 text-sm text-gray-500"></div>
                     </div>
+                    
                     <div class="grid grid-cols-2 gap-3 text-sm text-gray-500">
-                        <div class="preview-stat">
-                            <span class="block text-gray-400">点赞</span>
-                            <span id="previewLikeCount" class="text-base font-semibold text-dark">0</span>
+                        <div class="preview-stat bg-gray-50 rounded-lg p-3">
+                            <span class="block text-gray-400 text-xs mb-1">点赞</span>
+                            <span id="previewLikeCount" class="text-xl font-semibold text-dark">0</span>
                         </div>
-                        <div class="preview-stat">
-                            <span class="block text-gray-400">评论</span>
-                            <span id="previewCommentCount" class="text-base font-semibold text-dark">0</span>
+                        <div class="preview-stat bg-gray-50 rounded-lg p-3">
+                            <span class="block text-gray-400 text-xs mb-1">评论</span>
+                            <span id="previewCommentCount" class="text-xl font-semibold text-dark">0</span>
                         </div>
-                        <div class="preview-stat">
-                            <span class="block text-gray-400">浏览</span>
-                            <span id="previewViewCount" class="text-base font-semibold text-dark">0</span>
+                        <div class="preview-stat bg-gray-50 rounded-lg p-3">
+                            <span class="block text-gray-400 text-xs mb-1">浏览</span>
+                            <span id="previewViewCount" class="text-xl font-semibold text-dark">0</span>
                         </div>
-                        <div class="preview-stat">
-                            <span class="block text-gray-400">分类</span>
+                        <div class="preview-stat bg-gray-50 rounded-lg p-3">
+                            <span class="block text-gray-400 text-xs mb-1">分类</span>
                             <span id="previewCategory" class="text-base font-semibold text-dark">未分类</span>
                         </div>
                     </div>
+                    
                     <div class="flex flex-wrap gap-3 pt-4 border-t border-gray-100">
+                        <button id="previewLikeButton" class="btn-hover bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 px-5 py-2 rounded-lg flex items-center gap-2" type="button">
+                            <i class="fa fa-heart-o"></i> <span>点赞</span>
+                        </button>
                         <button id="previewCommentsButton" class="btn-hover bg-primary hover:bg-green-600 text-white font-medium px-5 py-2 rounded-lg flex items-center gap-2" type="button">
                             <i class="fa fa-comments"></i> 查看评论
                         </button>
                         <button id="previewManageButton" class="btn-hover border border-gray-200 text-gray-600 px-5 py-2 rounded-lg flex items-center gap-2 hidden" type="button">
                             <i class="fa fa-pencil"></i> 管理图片
                         </button>
+                    </div>
+                    
+                    <!-- 键盘快捷键提示 -->
+                    <div class="text-xs text-gray-400 bg-gray-50 rounded-lg p-3 space-y-1">
+                        <p><kbd class="px-2 py-1 bg-white border rounded text-gray-600">ESC</kbd> 关闭预览</p>
+                        <p><kbd class="px-2 py-1 bg-white border rounded text-gray-600">←</kbd> 上一张 <kbd class="px-2 py-1 bg-white border rounded text-gray-600">→</kbd> 下一张</p>
                     </div>
                 </div>
             </div>

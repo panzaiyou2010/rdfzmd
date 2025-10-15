@@ -1,6 +1,7 @@
 fastapi==0.112.0
 uvicorn[standard]==0.30.0
 SQLAlchemy==2.0.32
+alembic==1.17.0
 aiosqlite==0.20.0
 passlib[bcrypt]==1.7.4
 bcrypt==3.2.2  # 固定兼容版本，避免缺失 __about__ 属性导致 passlib bcrypt 后端异常

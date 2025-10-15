@@ -228,6 +228,8 @@ class GalleryPage {
         this.previewModalElements = {
             close: document.getElementById('closePreviewModal'),
             image: document.getElementById('previewImage'),
+            imageInfo: document.getElementById('previewImageInfo'),
+            downloadButton: document.getElementById('previewDownloadButton'),
             title: document.getElementById('previewTitle'),
             subtitle: document.getElementById('previewSubtitle'),
             description: document.getElementById('previewDescription'),
@@ -238,8 +240,11 @@ class GalleryPage {
             category: document.getElementById('previewCategory'),
             status: document.getElementById('previewStatus'),
             featured: document.getElementById('previewFeatured'),
+            likeButton: document.getElementById('previewLikeButton'),
             commentsButton: document.getElementById('previewCommentsButton'),
             manageButton: document.getElementById('previewManageButton'),
+            prevButton: document.getElementById('previewPrevButton'),
+            nextButton: document.getElementById('previewNextButton'),
         };
 
         this.categoryModal = document.getElementById('categoryModal');
@@ -407,13 +412,47 @@ class GalleryPage {
         if (this.previewModalElements.commentsButton) {
             this.previewModalElements.commentsButton.addEventListener('click', () => {
                 if (!this.previewState.imageId) return;
-                this.openCommentDrawer(this.previewState.imageId);
+                // 先保存imageId，再关闭模态框（关闭会清空previewState）
+                const imageId = this.previewState.imageId;
+                this.closePreviewModal();
+                this.openCommentDrawer(imageId);
+            });
+        }
+        if (this.previewModalElements.likeButton) {
+            this.previewModalElements.likeButton.addEventListener('click', () => {
+                if (!this.previewState.imageId) return;
+                this.handlePreviewLike();
             });
         }
         if (this.previewModalElements.manageButton) {
             this.previewModalElements.manageButton.addEventListener('click', () => {
                 if (!this.previewState.imageId) return;
-                this.openImageModal('edit', this.previewState.imageId);
+                // 先保存imageId，再关闭模态框（关闭会清空previewState）
+                const imageId = this.previewState.imageId;
+                this.closePreviewModal();
+                this.openImageModal('edit', imageId);
+            });
+        }
+        if (this.previewModalElements.downloadButton) {
+            this.previewModalElements.downloadButton.addEventListener('click', () => {
+                if (!this.previewState.detail) return;
+                this.downloadImage();
+            });
+        }
+        if (this.previewModalElements.prevButton) {
+            this.previewModalElements.prevButton.addEventListener('click', () => {
+                this.navigatePreview('prev');
+            });
+        }
+        if (this.previewModalElements.nextButton) {
+            this.previewModalElements.nextButton.addEventListener('click', () => {
+                this.navigatePreview('next');
+            });
+        }
+        // 图片点击放大功能
+        if (this.previewModalElements.image) {
+            this.previewModalElements.image.addEventListener('click', () => {
+                this.toggleImageZoom();
             });
         }
 
@@ -442,6 +481,8 @@ class GalleryPage {
                 this.closePreviewModal();
                 this.closeCategoryModal();
             }
+            // 预览模态框键盘导航
+            this.handlePreviewKeydown(event);
         });
     }
 
@@ -1160,7 +1201,19 @@ class GalleryPage {
 
     handleGalleryGridClick(event) {
         const actionElement = event.target.closest('[data-action]');
-        if (!actionElement) return;
+        
+        // 如果点击的是图片本身（不是按钮），打开预览
+        if (!actionElement) {
+            // 检查是否点击了图片
+            if (event.target.tagName === 'IMG') {
+                const card = event.target.closest('[data-image-id]');
+                if (card && card.dataset.imageId) {
+                    this.openPreviewModal(card.dataset.imageId);
+                }
+            }
+            return;
+        }
+        
         const card = actionElement.closest('[data-image-id]');
         if (!card) return;
         const imageId = card.dataset.imageId;
@@ -1170,6 +1223,7 @@ class GalleryPage {
             case 'like':
                 this.handleLike(imageId, actionElement);
                 break;
+            case 'view':
             case 'preview':
                 this.openPreviewModal(imageId);
                 break;
@@ -1991,6 +2045,429 @@ class GalleryPage {
 
     sleep(ms) {
         return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    // ====================================================================
+    // 图片预览模态框功能
+    // ====================================================================
+
+    async openPreviewModal(imageId) {
+        if (!imageId) return;
+        
+        try {
+            // 显示加载状态
+            this.showPreviewModal();
+            this.setPreviewLoading(true);
+            
+            // 获取图片详情
+            const response = await apiService.getGalleryImageDetail(imageId);
+            const detail = response?.data;
+            
+            if (!detail) {
+                throw new Error('图片详情加载失败');
+            }
+            
+            // 保存预览状态
+            this.previewState = {
+                imageId,
+                detail,
+            };
+            
+            // 渲染预览内容
+            this.renderPreviewModal(detail);
+            
+        } catch (error) {
+            console.error('Failed to load image preview:', error);
+            Utils.handleError(error, '加载图片预览');
+            this.closePreviewModal();
+        } finally {
+            this.setPreviewLoading(false);
+        }
+    }
+
+    showPreviewModal() {
+        if (!this.previewModal) return;
+        this.previewModal.classList.remove('hidden');
+        this.previewModal.classList.add('flex');
+        document.body.style.overflow = 'hidden'; // 禁止页面滚动
+    }
+
+    closePreviewModal() {
+        if (!this.previewModal) return;
+        this.previewModal.classList.add('hidden');
+        this.previewModal.classList.remove('flex');
+        document.body.style.overflow = ''; // 恢复页面滚动
+        
+        // 清空预览状态
+        this.previewState = {
+            imageId: null,
+            detail: null,
+        };
+        
+        // 清空图片src以释放内存
+        if (this.previewModalElements.image) {
+            this.previewModalElements.image.src = '';
+        }
+    }
+
+    setPreviewLoading(isLoading) {
+        if (!this.previewModalElements.image) return;
+        
+        const imageWrapper = this.previewModalElements.image.parentElement;
+        if (!imageWrapper) return;
+        
+        if (isLoading) {
+            // 显示加载动画
+            imageWrapper.classList.add('relative');
+            const spinner = document.createElement('div');
+            spinner.className = 'absolute inset-0 flex items-center justify-center bg-gray-100';
+            spinner.innerHTML = '<i class="fa fa-spinner fa-spin text-4xl text-primary"></i>';
+            spinner.id = 'preview-spinner';
+            imageWrapper.appendChild(spinner);
+        } else {
+            // 移除加载动画
+            const spinner = document.getElementById('preview-spinner');
+            if (spinner) {
+                spinner.remove();
+            }
+        }
+    }
+
+    renderPreviewModal(detail) {
+        if (!detail) return;
+        
+        // 渲染图片 - 优先使用原图，失败时使用缩略图
+        if (this.previewModalElements.image) {
+            const fullImageUrl = this.resolveImageUrl(detail.url);
+            const thumbnailUrl = this.resolveImageUrl(detail.thumbnailUrl || detail.url);
+            
+            // 先显示缩略图，然后加载原图
+            this.previewModalElements.image.src = thumbnailUrl;
+            this.previewModalElements.image.alt = detail.title || '图片预览';
+            
+            // 预加载原图
+            const fullImage = new Image();
+            fullImage.onload = () => {
+                if (this.previewModalElements.image && this.previewState.imageId === detail.id) {
+                    this.previewModalElements.image.src = fullImageUrl;
+                }
+            };
+            fullImage.onerror = () => {
+                console.warn('Failed to load full image, using thumbnail');
+            };
+            fullImage.src = fullImageUrl;
+        }
+        
+        // 渲染状态徽章
+        if (this.previewModalElements.status) {
+            const status = detail.status || 'pending';
+            const shouldShowStatus = this.state.isAdmin || status !== 'approved';
+            if (shouldShowStatus) {
+                this.previewModalElements.status.innerHTML = this.renderStatusBadge(status);
+                this.previewModalElements.status.classList.remove('hidden');
+            } else {
+                this.previewModalElements.status.classList.add('hidden');
+            }
+        }
+        
+        // 渲染精选徽章
+        if (this.previewModalElements.featured) {
+            const isFeatured = !!detail.isFeatured;
+            this.previewModalElements.featured.classList.toggle('hidden', !isFeatured);
+        }
+        
+        // 渲染标题
+        if (this.previewModalElements.title) {
+            this.previewModalElements.title.textContent = detail.title || '未命名图片';
+        }
+        
+        // 渲染副标题（上传者和时间）
+        if (this.previewModalElements.subtitle) {
+            const uploaderName = detail.uploader?.nickname || detail.uploader?.username || '未知用户';
+            const uploadTime = Utils.formatRelativeTime(detail.createdAt);
+            this.previewModalElements.subtitle.textContent = `由 ${uploaderName} 上传于 ${uploadTime}`;
+        }
+        
+        // 渲染描述
+        if (this.previewModalElements.description) {
+            this.previewModalElements.description.textContent = detail.description || '暂无描述';
+        }
+        
+        // 渲染标签
+        if (this.previewModalElements.tags) {
+            const tags = detail.tags || [];
+            if (tags.length > 0) {
+                const tagElements = tags.map(tag => 
+                    `<span class="gallery-tag">${this.escapeHtml(tag.name || tag)}</span>`
+                ).join('');
+                this.previewModalElements.tags.innerHTML = tagElements;
+            } else {
+                this.previewModalElements.tags.innerHTML = '<span class="text-gray-400">暂无标签</span>';
+            }
+        }
+        
+        // 渲染统计数据
+        if (this.previewModalElements.likeCount) {
+            this.previewModalElements.likeCount.textContent = Utils.formatNumber(detail.likeCount || 0, { maximumFractionDigits: 0 });
+        }
+        if (this.previewModalElements.commentCount) {
+            this.previewModalElements.commentCount.textContent = Utils.formatNumber(detail.commentCount || 0, { maximumFractionDigits: 0 });
+        }
+        if (this.previewModalElements.viewCount) {
+            this.previewModalElements.viewCount.textContent = Utils.formatNumber(detail.views || 0, { maximumFractionDigits: 0 });
+        }
+        
+        // 渲染分类
+        if (this.previewModalElements.category) {
+            const categoryName = detail.categoryName || detail.category?.name || this.getCategoryName(detail.categoryId) || '未分类';
+            this.previewModalElements.category.textContent = categoryName;
+        }
+        
+        // 渲染图片信息（文件大小、分辨率等）
+        if (this.previewModalElements.imageInfo) {
+            const infoText = [];
+            if (detail.width && detail.height) {
+                infoText.push(`${detail.width} × ${detail.height}`);
+            }
+            if (detail.fileSize) {
+                const sizeMB = (detail.fileSize / (1024 * 1024)).toFixed(2);
+                infoText.push(`${sizeMB} MB`);
+            }
+            if (detail.mimeType) {
+                const format = detail.mimeType.split('/')[1]?.toUpperCase();
+                if (format) {
+                    infoText.push(format);
+                }
+            }
+            this.previewModalElements.imageInfo.textContent = infoText.join(' · ');
+        }
+        
+        // 渲染操作按钮
+        if (this.previewModalElements.commentsButton) {
+            const isCommentsEnabled = !!detail.isCommentsEnabled;
+            this.previewModalElements.commentsButton.disabled = !isCommentsEnabled;
+            this.previewModalElements.commentsButton.title = isCommentsEnabled ? '查看评论' : '评论已关闭';
+            this.previewModalElements.commentsButton.classList.toggle('opacity-50', !isCommentsEnabled);
+            this.previewModalElements.commentsButton.classList.toggle('cursor-not-allowed', !isCommentsEnabled);
+        }
+        
+        // 渲染点赞按钮状态
+        if (this.previewModalElements.likeButton) {
+            const liked = this.state.localLiked.has(detail.id);
+            const icon = this.previewModalElements.likeButton.querySelector('i');
+            const text = this.previewModalElements.likeButton.querySelector('span');
+            
+            if (icon) {
+                icon.classList.toggle('fa-heart', liked);
+                icon.classList.toggle('fa-heart-o', !liked);
+            }
+            if (text) {
+                text.textContent = liked ? '已点赞' : '点赞';
+            }
+            
+            this.previewModalElements.likeButton.classList.toggle('text-primary', liked);
+            this.previewModalElements.likeButton.classList.toggle('border-primary', liked);
+            this.previewModalElements.likeButton.disabled = !this.state.currentUser;
+            
+            if (!this.state.currentUser) {
+                this.previewModalElements.likeButton.classList.add('opacity-50', 'cursor-not-allowed');
+                this.previewModalElements.likeButton.title = '请先登录';
+            } else {
+                this.previewModalElements.likeButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                this.previewModalElements.likeButton.title = liked ? '取消点赞' : '点赞';
+            }
+        }
+        
+        // 渲染管理按钮（仅管理员或所有者可见）
+        if (this.previewModalElements.manageButton) {
+            const isOwner = !!(this.state.currentUser && detail.uploader && detail.uploader.id === this.state.currentUser.id);
+            const canManage = isOwner || this.state.isAdmin;
+            this.previewModalElements.manageButton.classList.toggle('hidden', !canManage);
+        }
+        
+        // 更新导航按钮可见性（只有多张图片时显示）
+        const hasMultipleImages = this.state.images.length > 1;
+        if (this.previewModalElements.prevButton) {
+            this.previewModalElements.prevButton.classList.toggle('hidden', !hasMultipleImages);
+        }
+        if (this.previewModalElements.nextButton) {
+            this.previewModalElements.nextButton.classList.toggle('hidden', !hasMultipleImages);
+        }
+    }
+
+    // 键盘导航支持
+    handlePreviewKeydown(event) {
+        if (!this.previewModal || this.previewModal.classList.contains('hidden')) {
+            return;
+        }
+        
+        switch (event.key) {
+            case 'Escape':
+                this.closePreviewModal();
+                break;
+            case 'ArrowLeft':
+                this.navigatePreview('prev');
+                break;
+            case 'ArrowRight':
+                this.navigatePreview('next');
+                break;
+            default:
+                break;
+        }
+    }
+
+    navigatePreview(direction) {
+        if (!this.previewState.imageId || !this.state.images.length) {
+            return;
+        }
+        
+        const currentIndex = this.state.images.findIndex(img => img.id === this.previewState.imageId);
+        if (currentIndex === -1) {
+            return;
+        }
+        
+        let nextIndex;
+        if (direction === 'prev') {
+            nextIndex = currentIndex > 0 ? currentIndex - 1 : this.state.images.length - 1;
+        } else {
+            nextIndex = currentIndex < this.state.images.length - 1 ? currentIndex + 1 : 0;
+        }
+        
+        const nextImage = this.state.images[nextIndex];
+        if (nextImage) {
+            this.openPreviewModal(nextImage.id);
+        }
+    }
+
+    async handlePreviewLike() {
+        if (!this.ensureLoggedIn('点赞')) {
+            return;
+        }
+        
+        if (!this.previewState.imageId) return;
+        
+        const button = this.previewModalElements.likeButton;
+        if (!button) return;
+        
+        try {
+            button.classList.add('animate-pulse');
+            const response = await apiService.toggleGalleryImageLike(this.previewState.imageId);
+            const payload = response?.data || {};
+            const liked = !!payload.liked;
+            const likeCount = Utils.toPositiveInteger(payload.likeCount, 0);
+            
+            // 更新本地状态
+            this.updateLocalLikeState(this.previewState.imageId, liked);
+            
+            // 更新预览模态框中的显示
+            if (this.previewModalElements.likeCount) {
+                this.previewModalElements.likeCount.textContent = Utils.formatNumber(likeCount, { maximumFractionDigits: 0 });
+            }
+            
+            // 更新点赞按钮
+            const icon = button.querySelector('i');
+            const text = button.querySelector('span');
+            if (icon) {
+                icon.classList.toggle('fa-heart', liked);
+                icon.classList.toggle('fa-heart-o', !liked);
+            }
+            if (text) {
+                text.textContent = liked ? '已点赞' : '点赞';
+            }
+            button.classList.toggle('text-primary', liked);
+            button.classList.toggle('border-primary', liked);
+            
+            // 更新图片列表中的状态
+            this.updateImageStat(this.previewState.imageId, { likeCount });
+            
+            // 更新预览状态中的detail
+            if (this.previewState.detail) {
+                this.previewState.detail.likeCount = likeCount;
+            }
+        } catch (error) {
+            console.error('Failed to toggle like:', error);
+            Utils.handleError(error, '点赞图片');
+        } finally {
+            button.classList.remove('animate-pulse');
+        }
+    }
+
+    downloadImage() {
+        if (!this.previewState.detail) return;
+        
+        const imageUrl = this.resolveImageUrl(this.previewState.detail.url);
+        const fileName = this.previewState.detail.title || 'image';
+        
+        // 创建一个临时的a标签来触发下载
+        const link = document.createElement('a');
+        link.href = imageUrl;
+        link.download = fileName;
+        link.target = '_blank';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        Utils.showMessage('开始下载图片', 'success');
+    }
+
+    toggleImageZoom() {
+        const image = this.previewModalElements.image;
+        if (!image) return;
+        
+        // 切换缩放状态
+        image.classList.toggle('scale-150');
+        image.classList.toggle('cursor-zoom-out');
+        image.classList.toggle('cursor-zoom-in');
+        
+        // 如果放大了，添加可拖动功能
+        if (image.classList.contains('scale-150')) {
+            this.enableImageDrag(image);
+        } else {
+            this.disableImageDrag(image);
+        }
+    }
+
+    enableImageDrag(image) {
+        let isDragging = false;
+        let startX, startY, translateX = 0, translateY = 0;
+        
+        const onMouseDown = (e) => {
+            isDragging = true;
+            startX = e.clientX - translateX;
+            startY = e.clientY - translateY;
+            image.style.cursor = 'grabbing';
+        };
+        
+        const onMouseMove = (e) => {
+            if (!isDragging) return;
+            translateX = e.clientX - startX;
+            translateY = e.clientY - startY;
+            image.style.transform = `translate(${translateX}px, ${translateY}px) scale(1.5)`;
+        };
+        
+        const onMouseUp = () => {
+            isDragging = false;
+            image.style.cursor = 'zoom-out';
+        };
+        
+        image.addEventListener('mousedown', onMouseDown);
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+        
+        // 保存事件处理器以便后续移除
+        image._dragHandlers = { onMouseDown, onMouseMove, onMouseUp };
+    }
+
+    disableImageDrag(image) {
+        if (!image._dragHandlers) return;
+        
+        const { onMouseDown, onMouseMove, onMouseUp } = image._dragHandlers;
+        image.removeEventListener('mousedown', onMouseDown);
+        document.removeEventListener('mousemove', onMouseMove);
+        document.removeEventListener('mouseup', onMouseUp);
+        
+        delete image._dragHandlers;
+        image.style.transform = '';
     }
 }
 

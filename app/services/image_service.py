@@ -231,13 +231,32 @@ class ImageService:
         search: str | None = None,
         sort_field: str = "created_at",
         sort_order: str = "desc",
+        current_user: User | None = None,
     ) -> tuple[Sequence[Image], int]:
+        """
+        获取图片列表，根据用户权限过滤状态：
+        - 管理员/超级管理员：可以看到所有状态的图片
+        - 普通用户：只能看到已审核通过的图片
+        - 未登录用户：只能看到已审核通过的图片
+        """
         status_enum: ImageStatus | None = None
+        
+        # 权限检查：非管理员只能看到已审核通过的图片
+        is_admin = current_user and current_user.role in {"admin", "super_admin"}
+        
         if status_value:
             try:
                 status_enum = ImageStatus(status_value.lower())
+                # 非管理员尝试查看非approved状态的图片，强制改为approved
+                if not is_admin and status_enum != ImageStatus.APPROVED:
+                    status_enum = ImageStatus.APPROVED
             except ValueError:
                 raise HTTPException(status_code=400, detail="Invalid status filter")
+        else:
+            # 如果没有指定状态，非管理员默认只看approved状态
+            if not is_admin:
+                status_enum = ImageStatus.APPROVED
+        
         return await image_repository.list_images(
             db,
             page=page,
@@ -252,10 +271,36 @@ class ImageService:
             sort_order=sort_order,
         )
 
-    async def get_image(self, db: AsyncSession, image_id: str) -> Image:
+    async def get_image(
+        self, 
+        db: AsyncSession, 
+        image_id: str,
+        *,
+        current_user: User | None = None,
+        allow_all_status: bool = False
+    ) -> Image:
+        """
+        获取图片详情，根据用户权限过滤：
+        - 管理员/超级管理员：可以查看所有状态的图片
+        - 普通用户：只能查看已审核通过的图片
+        - 图片上传者：可以查看自己上传的图片（任何状态）
+        - allow_all_status=True时跳过权限检查（用于内部调用）
+        """
         image = await image_repository.get_image(db, image_id)
         if not image:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+        
+        # 权限检查
+        if not allow_all_status and image.status != ImageStatus.APPROVED:
+            is_admin = current_user and current_user.role in {"admin", "super_admin"}
+            is_owner = current_user and current_user.id == image.uploader_id
+            
+            if not is_admin and not is_owner:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN, 
+                    detail="You don't have permission to view this image"
+                )
+        
         return image
 
     async def create_image(

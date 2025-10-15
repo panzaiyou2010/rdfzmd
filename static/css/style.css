@@ -824,3 +824,125 @@ body {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+/* ================================================================
+   图片预览模态框样式
+   ================================================================ */
+
+/* 预览模态框背景 */
+#imagePreviewModal {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+/* 预览图片容器 */
+.preview-image-wrapper {
+    position: relative;
+    user-select: none;
+}
+
+/* 预览图片 */
+.preview-image-wrapper img {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+}
+
+/* 缩放后的图片 */
+.preview-image-wrapper img.scale-150 {
+    transform: scale(1.5);
+    cursor: grab;
+}
+
+.preview-image-wrapper img.scale-150:active {
+    cursor: grabbing;
+}
+
+/* 预览统计卡片 */
+.preview-stat {
+    transition: all 0.2s ease;
+}
+
+.preview-stat:hover {
+    background-color: #f3f4f6;
+    transform: translateY(-1px);
+}
+
+/* 键盘快捷键提示 */
+kbd {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    font-family: monospace;
+    line-height: 1;
+    color: #374151;
+    background-color: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 0.25rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* 图片点击提示 */
+.gallery-card-image {
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+.gallery-card-image:hover {
+    opacity: 0.95;
+}
+
+/* 导航按钮悬停效果 */
+#previewPrevButton:hover,
+#previewNextButton:hover,
+#closePreviewModal:hover {
+    transform: scale(1.1);
+}
+
+/* 下载按钮 */
+#previewDownloadButton {
+    transition: all 0.2s ease;
+}
+
+#previewDownloadButton:hover {
+    background-color: rgba(255, 255, 255, 0.4);
+    transform: translateY(-1px);
+}
+
+/* 预览加载动画 */
+#preview-spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* 移动端优化 */
+@media (max-width: 1024px) {
+    #imagePreviewModal .modal-content {
+        max-height: 100vh;
+        border-radius: 0;
+    }
+    
+    #previewPrevButton,
+    #previewNextButton {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+    }
+    
+    .preview-image-wrapper {
+        min-height: 250px;
+    }
+}
+
+/* 平板端优化 */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .preview-image-wrapper {
+        min-height: 400px;
+    }
+}
