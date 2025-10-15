@@ -179,6 +179,15 @@
             align-items: center;
             gap: 0.25rem;
         }
+        
+        /* 微信号提示框样式 */
+        .visible {
+            visibility: visible;
+        }
+        
+        #wechatTooltip {
+            min-width: 180px;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-white" data-page="about">
@@ -301,9 +310,15 @@
                         <div class="bg-primary/10 p-3 rounded-lg mr-4">
                             <i class="fa fa-user-circle text-primary text-2xl" aria-hidden="true"></i>
                         </div>
-                        <div>
+                        <div class="relative">
                             <h3 class="text-xl font-bold text-dark">社长</h3>
-                            <p class="text-lg text-gray-700 mt-1">于超怿</p>
+                            <p class="text-lg text-gray-700 mt-1 cursor-pointer hover:text-primary transition-colors" id="presidentName">于超怿</p>
+                            <!-- 悬停提示框 -->
+                            <div id="wechatTooltip" class="absolute left-0 top-full mt-2 bg-white border border-gray-200 rounded-lg shadow-lg p-3 opacity-0 invisible transition-all duration-300 z-10">
+                                <p class="text-sm text-gray-700">微信号：alongying001</p>
+                                <!-- 小三角形 -->
+                                <div class="absolute -top-2 left-4 w-0 h-0 border-l-4 border-r-4 border-b-4 border-transparent border-b-white"></div>
+                            </div>
                         </div>
                     </div>
                     
@@ -387,5 +402,27 @@
     <script src="js/utils.js"></script>
     <script src="js/api.js"></script>
     <script src="js/app.js"></script>
+    
+    <!-- 添加悬停显示微信号的脚本 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const presidentName = document.getElementById('presidentName');
+            const wechatTooltip = document.getElementById('wechatTooltip');
+            
+            if (presidentName && wechatTooltip) {
+                // 鼠标悬停时显示提示框
+                presidentName.addEventListener('mouseenter', function() {
+                    wechatTooltip.classList.remove('opacity-0', 'invisible');
+                    wechatTooltip.classList.add('opacity-100', 'visible');
+                });
+                
+                // 鼠标离开时隐藏提示框
+                presidentName.addEventListener('mouseleave', function() {
+                    wechatTooltip.classList.remove('opacity-100', 'visible');
+                    wechatTooltip.classList.add('opacity-0', 'invisible');
+                });
+            }
+        });
+    </script>
 </body>
 </html>
