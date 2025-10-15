@@ -399,6 +399,20 @@ class GalleryPage {
         if (this.commentList) {
             this.commentList.addEventListener('click', (event) => this.handleCommentListClick(event));
         }
+        
+        // 添加点击评论抽屉外部区域关闭的功能
+        document.addEventListener('click', (event) => {
+            if (this.commentDrawer && !this.commentDrawer.classList.contains('translate-x-full')) {
+                // 检查点击的是否在评论抽屉外部
+                if (!this.commentDrawer.contains(event.target)) {
+                    // 检查是否点击的是触发评论抽屉的按钮（避免打开后立即关闭）
+                    const isCommentTrigger = event.target.closest('[data-action="comments"]');
+                    if (!isCommentTrigger) {
+                        this.closeCommentDrawer();
+                    }
+                }
+            }
+        });
 
         if (this.previewModalElements.close) {
             this.previewModalElements.close.addEventListener('click', () => this.closePreviewModal());
