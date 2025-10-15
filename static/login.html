@@ -192,6 +192,7 @@
                 this.form = document.getElementById('loginForm');
                 this.emailInput = document.getElementById('email');
                 this.passwordInput = document.getElementById('password');
+                this.rememberCheckbox = document.getElementById('remember');
                 this.loginButton = document.getElementById('loginButton');
                 this.errorMessage = document.getElementById('errorMessage');
                 this.errorText = document.getElementById('errorText');
@@ -202,6 +203,7 @@
             init() {
                 this.bindEvents();
                 this.checkAuthStatus();
+                this.loadRememberedCredentials();
             }
 
             // 检查是否已登录
@@ -210,6 +212,34 @@
                 if (token) {
                     // 已登录，跳转到主页
                     window.location.href = 'index.html';
+                }
+            }
+
+            // 加载记住的凭据
+            loadRememberedCredentials() {
+                try {
+                    const rememberedEmail = localStorage.getItem('rememberedEmail');
+                    if (rememberedEmail) {
+                        this.emailInput.value = rememberedEmail;
+                        this.rememberCheckbox.checked = true;
+                    }
+                } catch (error) {
+                    console.error('加载记住的凭据失败:', error);
+                }
+            }
+
+            // 保存或清除记住的凭据
+            handleRememberMe(email) {
+                try {
+                    if (this.rememberCheckbox.checked) {
+                        // 记住邮箱
+                        localStorage.setItem('rememberedEmail', email);
+                    } else {
+                        // 清除记住的邮箱
+                        localStorage.removeItem('rememberedEmail');
+                    }
+                } catch (error) {
+                    console.error('保存记住的凭据失败:', error);
                 }
             }
 
@@ -293,8 +323,9 @@
                     return;
                 }
 
+                const email = this.emailInput.value.trim();
                 const formData = {
-                    email: this.emailInput.value.trim(),
+                    email: email,
                     password: this.passwordInput.value
                 };
 
@@ -307,7 +338,10 @@
                     const response = await apiService.login(formData);
 
                     if (response.code === 0) {
-                        // 登录成功
+                        // 登录成功，处理"记住我"功能
+                        this.handleRememberMe(email);
+                        
+                        // 显示成功消息
                         Utils.showMessage('登录成功！正在跳转...', 'success');
                         
                         // 延迟跳转，让用户看到成功消息
