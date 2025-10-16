@@ -12,6 +12,36 @@ body {
     font-family: 'Inter', system-ui, sans-serif;
     background-color: #FFFFFF;
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* 全局触摸优化 */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+a, button, input, select, textarea {
+    touch-action: manipulation;
+}
+
+/* iPad 和触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    /* 触摸设备上增大可点击区域 */
+    button, .btn, a.btn, input[type="button"], input[type="submit"] {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0.625rem 1.25rem;
+    }
+    
+    /* 禁用 hover 效果 */
+    .card-hover:hover {
+        transform: none;
+    }
+    
+    .btn-hover:hover {
+        transform: none;
+    }
 }
 
 /* 平滑过渡动画 */
@@ -43,6 +73,7 @@ body {
 .navbar.scrolled {
     background-color: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
@@ -239,10 +270,12 @@ body {
 /* 滚动条样式 */
 ::-webkit-scrollbar {
     width: 8px;
+    height: 8px;
 }
 
 ::-webkit-scrollbar-track {
     background: #f1f1f1;
+    border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -252,6 +285,15 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
     background: #15803D;
+}
+
+/* iPad 触摸滚动优化 */
+@supports (-webkit-overflow-scrolling: touch) {
+    .participants-container,
+    .activity-modal-scroll,
+    .create-activity-scroll {
+        -webkit-overflow-scrolling: touch;
+    }
 }
 
 .create-activity-scroll {
@@ -809,6 +851,161 @@ body {
     }
 }
 
+@media (min-width: 641px) and (max-width: 767px) {
+    /* 大屏手机适配 */
+    .md\:grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    /* iPad 竖屏和横屏适配 */
+    .md\:grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    
+    .lg\:grid-cols-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    
+    .lg\:grid-cols-4 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    
+    /* iPad 专用容器内边距 */
+    .container {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+    
+    /* 图库卡片优化 */
+    .gallery-card-image-button {
+        height: 200px;
+    }
+    
+    /* 按钮和表单元素优化 */
+    button, .btn, input[type="button"], input[type="submit"] {
+        min-height: 44px; /* iOS 推荐的触摸目标尺寸 */
+        padding: 0.625rem 1.25rem;
+    }
+    
+    /* 导航栏优化 */
+    .nav-link {
+        padding: 0.625rem 1rem;
+        font-size: 0.9375rem;
+    }
+    
+    /* 卡片内容优化 */
+    .gallery-card .gallery-card-body {
+        padding: 1rem;
+    }
+    
+    /* 筛选卡片优化 */
+    .filter-card {
+        padding: 0.75rem 1rem;
+    }
+    
+    .filter-card-count {
+        font-size: 1.3rem;
+    }
+    
+    /* 模态框优化 */
+    .modal-content {
+        max-width: 90%;
+        margin: 2rem auto;
+    }
+    
+    /* 表格优化 */
+    .table th,
+    .table td {
+        padding: 0.875rem 1rem;
+        font-size: 0.9375rem;
+    }
+    
+    /* 输入框优化 */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    textarea,
+    select {
+        min-height: 44px;
+        font-size: 16px; /* 防止 iOS Safari 自动缩放 */
+    }
+    
+    textarea {
+        min-height: 120px;
+    }
+    
+    /* 积分徽章优化 */
+    .points-badge {
+        padding: 0.5rem 1.2rem;
+        font-size: 0.9375rem;
+    }
+    
+    /* 活动筛选按钮优化 */
+    .filter-btn {
+        padding: 0.625rem 1rem;
+        font-size: 0.9375rem;
+        min-height: 44px;
+    }
+    
+    /* 标签和徽章优化 */
+    .gallery-tag,
+    .gallery-status-badge,
+    .badge {
+        padding: 0.35rem 0.75rem;
+        font-size: 0.8125rem;
+    }
+    
+    /* 图库操作按钮优化 */
+    .gallery-action-button {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        min-height: 44px;
+    }
+    
+    /* 参与者列表容器优化 */
+    .participants-container {
+        max-height: 400px;
+    }
+    
+    /* 用户信息悬停效果在 iPad 上禁用 */
+    .user-info:hover {
+        transform: none;
+    }
+    
+    /* 页面标题优化 */
+    h1 {
+        font-size: 1.875rem;
+    }
+    
+    h2 {
+        font-size: 1.5rem;
+    }
+    
+    h3 {
+        font-size: 1.25rem;
+    }
+    
+    /* 空状态优化 */
+    .empty-state {
+        padding: 2.5rem 1.5rem;
+    }
+    
+    .empty-state i {
+        font-size: 2.5rem;
+    }
+    
+    /* 分页按钮优化 */
+    .pagination button {
+        padding: 0.625rem 1rem;
+        min-height: 44px;
+        min-width: 44px;
+        font-size: 0.9375rem;
+    }
+}
+
 @media (min-width: 768px) {
     .md\:grid-cols-2 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -822,6 +1019,141 @@ body {
     
     .lg\:grid-cols-4 {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* iPad Pro 横屏优化 (1024px - 1366px) */
+@media (min-width: 1024px) and (max-width: 1366px) {
+    .container {
+        max-width: 100%;
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+    
+    .lg\:grid-cols-4 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* ================================================================
+   特定设备优化
+   ================================================================ */
+
+/* iPad (768x1024) - 竖屏 */
+@media only screen 
+  and (min-device-width: 768px) 
+  and (max-device-width: 1024px) 
+  and (orientation: portrait) 
+  and (-webkit-min-device-pixel-ratio: 2) {
+    body {
+        font-size: 16px;
+    }
+    
+    .container {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+    
+    /* 网格布局 - 竖屏显示 2 列 */
+    .lg\:grid-cols-3,
+    .lg\:grid-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    
+    .md\:grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* iPad (768x1024) - 横屏 */
+@media only screen 
+  and (min-device-width: 768px) 
+  and (max-device-width: 1024px) 
+  and (orientation: landscape) 
+  and (-webkit-min-device-pixel-ratio: 2) {
+    body {
+        font-size: 16px;
+    }
+    
+    .container {
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+    
+    /* 网格布局 - 横屏显示 3 列 */
+    .lg\:grid-cols-4 {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    
+    .lg\:grid-cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    
+    .md\:grid-cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* iPad Pro 11" (834x1194) */
+@media only screen 
+  and (min-device-width: 834px) 
+  and (max-device-width: 1194px) 
+  and (-webkit-min-device-pixel-ratio: 2) {
+    .container {
+        max-width: 100%;
+    }
+    
+    /* 竖屏 */
+    @media (orientation: portrait) {
+        .lg\:grid-cols-3,
+        .lg\:grid-cols-4 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+    }
+    
+    /* 横屏 */
+    @media (orientation: landscape) {
+        .lg\:grid-cols-4 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+        
+        .lg\:grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+    }
+}
+
+/* iPad Pro 12.9" (1024x1366) */
+@media only screen 
+  and (min-device-width: 1024px) 
+  and (max-device-width: 1366px) 
+  and (-webkit-min-device-pixel-ratio: 2) {
+    .container {
+        max-width: 100%;
+        padding-left: 2.5rem;
+        padding-right: 2.5rem;
+    }
+    
+    /* 竖屏 */
+    @media (orientation: portrait) {
+        .lg\:grid-cols-4 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+        
+        .lg\:grid-cols-3 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+    }
+    
+    /* 横屏 */
+    @media (orientation: landscape) {
+        .lg\:grid-cols-4 {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        }
+        
+        .lg\:grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
     }
 }
 /* ================================================================
@@ -838,12 +1170,15 @@ body {
 .preview-image-wrapper {
     position: relative;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 }
 
 /* 预览图片 */
 .preview-image-wrapper img {
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     will-change: transform;
+    -webkit-user-drag: none;
 }
 
 /* 缩放后的图片 */
@@ -884,6 +1219,7 @@ kbd {
 .gallery-card-image {
     cursor: pointer;
     transition: opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .gallery-card-image:hover {
@@ -897,9 +1233,17 @@ kbd {
     transform: scale(1.1);
 }
 
+#previewPrevButton,
+#previewNextButton,
+#closePreviewModal {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
 /* 下载按钮 */
 #previewDownloadButton {
     transition: all 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
 }
 
 #previewDownloadButton:hover {
@@ -922,10 +1266,12 @@ kbd {
 }
 
 /* 移动端优化 */
-@media (max-width: 1024px) {
+@media (max-width: 767px) {
     #imagePreviewModal .modal-content {
         max-height: 100vh;
         border-radius: 0;
+        margin: 0;
+        max-width: 100%;
     }
     
     #previewPrevButton,
@@ -938,11 +1284,55 @@ kbd {
     .preview-image-wrapper {
         min-height: 250px;
     }
+    
+    .preview-image-wrapper img {
+        max-height: 50vh;
+    }
 }
 
-/* 平板端优化 */
+/* iPad 和平板端优化 */
 @media (min-width: 768px) and (max-width: 1023px) {
+    #imagePreviewModal .modal-content {
+        max-width: 90%;
+        margin: 1.5rem auto;
+        border-radius: 1rem;
+    }
+    
     .preview-image-wrapper {
         min-height: 400px;
+    }
+    
+    .preview-image-wrapper img {
+        max-height: 65vh;
+    }
+    
+    #previewPrevButton,
+    #previewNextButton {
+        width: 48px;
+        height: 48px;
+        font-size: 18px;
+    }
+    
+    /* 优化统计信息显示 */
+    .preview-stat {
+        padding: 0.875rem 1rem;
+    }
+    
+    /* 按钮组优化 */
+    .gallery-action-button {
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+        min-height: 44px;
+    }
+}
+
+/* iPad Pro 优化 */
+@media (min-width: 1024px) and (max-width: 1366px) {
+    #imagePreviewModal .modal-content {
+        max-width: 85%;
+    }
+    
+    .preview-image-wrapper {
+        min-height: 500px;
     }
 }

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPad 适配测试页面</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .device-info {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            z-index: 9999;
+            font-family: monospace;
+        }
+        
+        .test-section {
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: #f8fafc;
+            border-radius: 1rem;
+        }
+        
+        .test-grid {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        @media (max-width: 767px) {
+            .test-grid {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+        }
+        
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .test-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            
+            .test-grid-3 {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .test-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            
+            .test-grid-4 {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        
+        .test-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .test-button {
+            min-height: 44px;
+            padding: 0.625rem 1.25rem;
+            background: #16A34A;
+            color: white;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .test-button:active {
+            transform: scale(0.98);
+        }
+        
+        .test-input {
+            width: 100%;
+            min-height: 44px;
+            padding: 0.625rem 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <!-- 设备信息显示 -->
+    <div class="device-info" id="deviceInfo">
+        <div>视口: <span id="viewport"></span></div>
+        <div>设备: <span id="deviceType"></span></div>
+        <div>方向: <span id="orientation"></span></div>
+        <div>像素比: <span id="pixelRatio"></span></div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- 标题 -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">iPad 适配测试页面</h1>
+            <p class="text-gray-600">此页面用于测试 iPad 设备的响应式布局和触摸优化</p>
+        </div>
+
+        <!-- 测试部分 1: 网格布局 -->
+        <div class="test-section">
+            <h2 class="text-2xl font-semibold mb-4">1. 响应式网格布局测试</h2>
+            <p class="text-gray-600 mb-4">
+                手机: 1列 | iPad 竖屏: 2列 | iPad 横屏/桌面: 3列
+            </p>
+            <div class="test-grid">
+                <div class="test-card">
+                    <div class="w-full h-32 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg mb-3"></div>
+                    <h3 class="font-semibold mb-2">卡片 1</h3>
+                    <p class="text-sm text-gray-600">这是测试卡片的描述文本</p>
+                </div>
+                <div class="test-card">
+                    <div class="w-full h-32 bg-gradient-to-br from-green-400 to-green-600 rounded-lg mb-3"></div>
+                    <h3 class="font-semibold mb-2">卡片 2</h3>
+                    <p class="text-sm text-gray-600">这是测试卡片的描述文本</p>
+                </div>
+                <div class="test-card">
+                    <div class="w-full h-32 bg-gradient-to-br from-purple-400 to-purple-600 rounded-lg mb-3"></div>
+                    <h3 class="font-semibold mb-2">卡片 3</h3>
+                    <p class="text-sm text-gray-600">这是测试卡片的描述文本</p>
+                </div>
+                <div class="test-card">
+                    <div class="w-full h-32 bg-gradient-to-br from-orange-400 to-orange-600 rounded-lg mb-3"></div>
+                    <h3 class="font-semibold mb-2">卡片 4</h3>
+                    <p class="text-sm text-gray-600">这是测试卡片的描述文本</p>
+                </div>
+                <div class="test-card">
+                    <div class="w-full h-32 bg-gradient-to-br from-red-400 to-red-600 rounded-lg mb-3"></div>
+                    <h3 class="font-semibold mb-2">卡片 5</h3>
+                    <p class="text-sm text-gray-600">这是测试卡片的描述文本</p>
+                </div>
+                <div class="test-card">
+                    <div class="w-full h-32 bg-gradient-to-br from-pink-400 to-pink-600 rounded-lg mb-3"></div>
+                    <h3 class="font-semibold mb-2">卡片 6</h3>
+                    <p class="text-sm text-gray-600">这是测试卡片的描述文本</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 测试部分 2: 触摸目标 -->
+        <div class="test-section">
+            <h2 class="text-2xl font-semibold mb-4">2. 触摸目标尺寸测试</h2>
+            <p class="text-gray-600 mb-4">
+                所有按钮和可点击元素的最小尺寸为 44x44 像素(iOS 推荐标准)
+            </p>
+            <div class="flex flex-wrap gap-3">
+                <button class="test-button" onclick="alert('按钮 1 被点击')">标准按钮</button>
+                <button class="test-button" onclick="alert('按钮 2 被点击')">长文本按钮</button>
+                <button class="test-button" onclick="alert('按钮 3 被点击')">确认</button>
+                <button class="test-button bg-red-600" onclick="alert('取消按钮被点击')">取消</button>
+            </div>
+        </div>
+
+        <!-- 测试部分 3: 表单输入 -->
+        <div class="test-section">
+            <h2 class="text-2xl font-semibold mb-4">3. 表单输入优化测试</h2>
+            <p class="text-gray-600 mb-4">
+                输入框字体大小为 16px,防止 iOS Safari 自动缩放页面
+            </p>
+            <div class="space-y-4 max-w-2xl">
+                <div>
+                    <label class="block text-sm font-medium mb-2">文本输入</label>
+                    <input type="text" class="test-input" placeholder="请输入文本">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">电子邮件</label>
+                    <input type="email" class="test-input" placeholder="your@email.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">密码</label>
+                    <input type="password" class="test-input" placeholder="请输入密码">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">文本区域</label>
+                    <textarea class="test-input" rows="4" placeholder="请输入多行文本"></textarea>
+                </div>
+                <button class="test-button w-full">提交表单</button>
+            </div>
+        </div>
+
+        <!-- 测试部分 4: 滚动性能 -->
+        <div class="test-section">
+            <h2 class="text-2xl font-semibold mb-4">4. 滚动性能测试</h2>
+            <p class="text-gray-600 mb-4">
+                测试页面滚动的流畅度和惯性滚动效果
+            </p>
+            <div class="max-w-2xl">
+                <div class="bg-white rounded-lg p-6 space-y-4">
+                    <p>在 iPad 上滚动此页面,应该能感受到流畅的滚动效果。</p>
+                    <p>iOS Safari 会自动应用惯性滚动(-webkit-overflow-scrolling: touch)。</p>
+                    <p>所有交互元素都应该有合适的触摸反馈。</p>
+                    <p>点击按钮时不应该有明显的 300ms 延迟。</p>
+                    <p>输入框聚焦时不应该自动缩放页面。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 测试部分 5: 方向切换 -->
+        <div class="test-section">
+            <h2 class="text-2xl font-semibold mb-4">5. 方向切换测试</h2>
+            <p class="text-gray-600 mb-4">
+                旋转设备,观察布局是否正确适配竖屏和横屏模式
+            </p>
+            <div class="bg-white rounded-lg p-6">
+                <ul class="space-y-2 text-gray-700">
+                    <li>✅ 竖屏模式:网格应显示 2 列</li>
+                    <li>✅ 横屏模式:网格应显示 3 列</li>
+                    <li>✅ 容器内边距应该适当调整</li>
+                    <li>✅ 文字大小保持清晰可读</li>
+                    <li>✅ 按钮和输入框保持合适大小</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 更新设备信息
+        function updateDeviceInfo() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const pixelRatio = window.devicePixelRatio;
+            const orientation = width > height ? '横屏' : '竖屏';
+            
+            let deviceType = 'PC/桌面';
+            if (width < 768) {
+                deviceType = '手机';
+            } else if (width >= 768 && width < 1024) {
+                deviceType = 'iPad/平板';
+            } else if (width >= 1024 && width <= 1366) {
+                deviceType = 'iPad Pro/大平板';
+            }
+            
+            document.getElementById('viewport').textContent = `${width}x${height}`;
+            document.getElementById('deviceType').textContent = deviceType;
+            document.getElementById('orientation').textContent = orientation;
+            document.getElementById('pixelRatio').textContent = pixelRatio;
+        }
+        
+        // 初始化和更新
+        updateDeviceInfo();
+        window.addEventListener('resize', updateDeviceInfo);
+        window.addEventListener('orientationchange', updateDeviceInfo);
+        
+        // 防止双击缩放
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
