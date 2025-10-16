@@ -296,6 +296,40 @@ a, button, input, select, textarea {
     }
 }
 
+/* Android 平板滚动优化 */
+@supports not (-webkit-touch-callout: none) {
+    @media (min-width: 600px) {
+        .participants-container,
+        .activity-modal-scroll,
+        .create-activity-scroll {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scroll-behavior: smooth;
+        }
+        
+        /* Android Chrome 滚动条优化 */
+        .participants-container::-webkit-scrollbar,
+        .activity-modal-scroll::-webkit-scrollbar,
+        .create-activity-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        .participants-container::-webkit-scrollbar-thumb,
+        .activity-modal-scroll::-webkit-scrollbar-thumb,
+        .create-activity-scroll::-webkit-scrollbar-thumb {
+            background: rgba(22, 163, 74, 0.5);
+            border-radius: 3px;
+        }
+        
+        .participants-container::-webkit-scrollbar-track,
+        .activity-modal-scroll::-webkit-scrollbar-track,
+        .create-activity-scroll::-webkit-scrollbar-track {
+            background: rgba(226, 232, 240, 0.5);
+        }
+    }
+}
+
 .create-activity-scroll {
     max-height: min(60vh, 520px);
     padding-right: 0.5rem;
@@ -1065,6 +1099,228 @@ a, button, input, select, textarea {
     }
 }
 
+/* Android 平板通用优化 (非 iOS 设备) */
+@supports not (-webkit-touch-callout: none) {
+    /* 这个选择器主要匹配 Android 设备 */
+    @media (min-width: 600px) and (max-width: 1279px) {
+        /* Android 平板字体渲染优化 */
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        
+        /* 优化 Chrome 浏览器的触摸滚动 */
+        * {
+            -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Android 平板按钮优化 */
+        button, .btn, a.btn {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+    }
+}
+
+/* Android 小平板 (7-8寸, 600-800px) */
+@media (min-width: 600px) and (max-width: 800px) {
+    body {
+        font-size: 15px;
+    }
+    
+    .container {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+    
+    /* 网格布局 - 2列 */
+    .md\:grid-cols-2,
+    .lg\:grid-cols-3,
+    .lg\:grid-cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    
+    /* 图库卡片优化 */
+    .gallery-card-image-button {
+        height: 180px;
+    }
+    
+    /* 按钮和输入框优化 */
+    button, .btn, input[type="button"], input[type="submit"] {
+        min-height: 48px;
+        padding: 0.75rem 1.25rem;
+        font-size: 0.9375rem;
+    }
+    
+    /* 输入框优化 */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    textarea,
+    select {
+        min-height: 48px;
+        font-size: 16px;
+        padding: 0.75rem 1rem;
+    }
+    
+    /* 导航栏优化 */
+    .nav-link {
+        padding: 0.75rem 1rem;
+        font-size: 0.875rem;
+    }
+    
+    /* 卡片内容优化 */
+    .gallery-card .gallery-card-body {
+        padding: 1rem;
+    }
+    
+    /* 筛选卡片优化 */
+    .filter-card {
+        padding: 0.875rem 1rem;
+    }
+    
+    /* 标题优化 */
+    h1 {
+        font-size: 1.75rem;
+    }
+    
+    h2 {
+        font-size: 1.5rem;
+    }
+    
+    h3 {
+        font-size: 1.25rem;
+    }
+}
+
+/* Android 中型平板 (10寸左右, 800-1024px) */
+@media (min-width: 800px) and (max-width: 1024px) {
+    /* 竖屏模式 */
+    @media (orientation: portrait) {
+        .container {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+        
+        /* 网格布局 - 竖屏 2列 */
+        .lg\:grid-cols-3,
+        .lg\:grid-cols-4 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+        
+        .md\:grid-cols-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+        
+        /* 图库卡片 */
+        .gallery-card-image-button {
+            height: 200px;
+        }
+    }
+    
+    /* 横屏模式 */
+    @media (orientation: landscape) {
+        .container {
+            padding-left: 2rem;
+            padding-right: 2rem;
+        }
+        
+        /* 网格布局 - 横屏 3列 */
+        .lg\:grid-cols-4 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+        
+        .lg\:grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+        
+        .md\:grid-cols-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+        
+        /* 图库卡片 */
+        .gallery-card-image-button {
+            height: 200px;
+        }
+    }
+    
+    /* 按钮优化 */
+    button, .btn, input[type="button"], input[type="submit"] {
+        min-height: 48px;
+        padding: 0.75rem 1.5rem;
+    }
+    
+    /* 输入框优化 */
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    textarea,
+    select {
+        min-height: 48px;
+        font-size: 16px;
+    }
+}
+
+/* Android 大平板 (11-13寸, 1024-1600px) */
+@media (min-width: 1024px) and (max-width: 1600px) {
+    /* 检测非 iPad Pro (通过排除 -webkit-) */
+    @supports not (-webkit-touch-callout: none) {
+        /* 竖屏模式 */
+        @media (orientation: portrait) {
+            .container {
+                padding-left: 2rem;
+                padding-right: 2rem;
+                max-width: 100%;
+            }
+            
+            /* 网格布局 - 竖屏 2-3列 */
+            .lg\:grid-cols-4 {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+            
+            .lg\:grid-cols-3 {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
+        
+        /* 横屏模式 */
+        @media (orientation: landscape) {
+            .container {
+                padding-left: 2.5rem;
+                padding-right: 2.5rem;
+                max-width: 100%;
+            }
+            
+            /* 网格布局 - 横屏 3-4列 */
+            .lg\:grid-cols-4 {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            }
+            
+            .lg\:grid-cols-3 {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+        }
+        
+        /* 图库卡片 */
+        .gallery-card-image-button {
+            height: 220px;
+        }
+        
+        /* 按钮优化 */
+        button, .btn {
+            min-height: 48px;
+        }
+        
+        /* Chrome 浏览器优化 */
+        button, input, select, textarea {
+            font-family: inherit;
+        }
+    }
+}
+
 /* iPad (768x1024) - 横屏 */
 @media only screen 
   and (min-device-width: 768px) 
@@ -1091,6 +1347,99 @@ a, button, input, select, textarea {
     
     .md\:grid-cols-2 {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* ================================================================
+   Android 平板额外优化
+   ================================================================ */
+
+/* Android 平板通用样式优化 */
+@supports not (-webkit-touch-callout: none) {
+    @media (min-width: 600px) and (max-width: 1600px) {
+        /* 优化按钮点击区域 */
+        button, .btn, a.btn {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Android Material Design 涟漪效果 (可选) */
+        button::after, .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+        
+        button:active::after, .btn:active::after {
+            width: 200px;
+            height: 200px;
+        }
+        
+        /* 优化 Chrome 浏览器的表单元素 */
+        input, textarea, select {
+            -webkit-appearance: none;
+            appearance: none;
+            background-clip: padding-box;
+        }
+        
+        /* 优化下拉选择框 */
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23374151' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 12px;
+            padding-right: 2.5rem;
+        }
+        
+        /* 优化复选框和单选框 */
+        input[type="checkbox"],
+        input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        
+        /* 优化焦点样式 */
+        button:focus,
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: 2px solid rgba(22, 163, 74, 0.5);
+            outline-offset: 2px;
+        }
+        
+        /* 优化表格在 Android 平板上的显示 */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* 优化模态框 */
+        .modal-content {
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15),
+                        0 10px 10px -5px rgba(0, 0, 0, 0.08);
+        }
+        
+        /* 优化卡片阴影 */
+        .gallery-card,
+        .card-hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08),
+                        0 2px 4px -1px rgba(0, 0, 0, 0.04);
+        }
+        
+        .gallery-card:hover,
+        .card-hover:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.12),
+                        0 4px 6px -2px rgba(0, 0, 0, 0.06);
+        }
     }
 }
 
@@ -1334,5 +1683,77 @@ kbd {
     
     .preview-image-wrapper {
         min-height: 500px;
+    }
+}
+
+/* Android 平板预览模态框优化 */
+@supports not (-webkit-touch-callout: none) {
+    /* Android 小平板 (7-8寸) */
+    @media (min-width: 600px) and (max-width: 800px) {
+        #imagePreviewModal .modal-content {
+            max-width: 95%;
+            margin: 1rem auto;
+        }
+        
+        .preview-image-wrapper {
+            min-height: 300px;
+        }
+        
+        .preview-image-wrapper img {
+            max-height: 55vh;
+        }
+        
+        #previewPrevButton,
+        #previewNextButton {
+            width: 44px;
+            height: 44px;
+            font-size: 18px;
+        }
+    }
+    
+    /* Android 中型平板 (10寸) */
+    @media (min-width: 800px) and (max-width: 1024px) {
+        #imagePreviewModal .modal-content {
+            max-width: 92%;
+            margin: 1.5rem auto;
+        }
+        
+        .preview-image-wrapper {
+            min-height: 400px;
+        }
+        
+        .preview-image-wrapper img {
+            max-height: 60vh;
+        }
+        
+        #previewPrevButton,
+        #previewNextButton {
+            width: 48px;
+            height: 48px;
+            font-size: 20px;
+        }
+    }
+    
+    /* Android 大平板 (11-13寸) */
+    @media (min-width: 1024px) and (max-width: 1600px) {
+        #imagePreviewModal .modal-content {
+            max-width: 88%;
+            margin: 2rem auto;
+        }
+        
+        .preview-image-wrapper {
+            min-height: 500px;
+        }
+        
+        .preview-image-wrapper img {
+            max-height: 70vh;
+        }
+        
+        #previewPrevButton,
+        #previewNextButton {
+            width: 52px;
+            height: 52px;
+            font-size: 22px;
+        }
     }
 }
