@@ -96,12 +96,35 @@ class ImageRepository:
         search: Optional[str] = None,
         sort_field: str = "created_at",
         sort_order: str = "desc",
+        include_own_all_status: bool = False,
+        current_user_id: Optional[str] = None,
     ) -> Tuple[Sequence[Image], int]:
         filters = [Image.deleted_at.is_(None)]
 
-        if status:
-            normalized = status.value if isinstance(status, ImageStatus) else str(status).lower()
-            filters.append(Image.status == normalized)
+        # 处理状态过滤：支持"显示已审核的图片 OR 自己的所有状态图片"
+        if include_own_all_status and current_user_id:
+            # 显示已审核通过的图片 OR 自己上传的任何状态的图片
+            if status:
+                normalized = status.value if isinstance(status, ImageStatus) else str(status).lower()
+                filters.append(
+                    or_(
+                        Image.status == normalized,
+                        Image.uploader_id == current_user_id
+                    )
+                )
+            else:
+                # 没有指定状态时，显示已审核的 OR 自己的
+                filters.append(
+                    or_(
+                        Image.status == ImageStatus.APPROVED,
+                        Image.uploader_id == current_user_id
+                    )
+                )
+        else:
+            # 普通过滤：只按状态过滤
+            if status:
+                normalized = status.value if isinstance(status, ImageStatus) else str(status).lower()
+                filters.append(Image.status == normalized)
 
         if category_id:
             filters.append(Image.category_id == category_id)
