@@ -236,25 +236,45 @@ class ImageService:
         """
         获取图片列表，根据用户权限过滤状态：
         - 管理员/超级管理员：可以看到所有状态的图片
-        - 普通用户：只能看到已审核通过的图片
+        - 普通用户未勾选"仅看我的"：显示所有已审核通过的图片 + 自己上传的所有状态图片
+        - 普通用户勾选"仅看我的"：只显示自己上传的所有状态图片
         - 未登录用户：只能看到已审核通过的图片
         """
         status_enum: ImageStatus | None = None
+        include_own_all_status = False
         
-        # 权限检查：非管理员只能看到已审核通过的图片
+        # 权限检查
         is_admin = current_user and current_user.role in {"admin", "super_admin"}
+        is_viewing_own_only = current_user and uploader_id and current_user.id == uploader_id
         
         if status_value:
             try:
                 status_enum = ImageStatus(status_value.lower())
-                # 非管理员尝试查看非approved状态的图片，强制改为approved
-                if not is_admin and status_enum != ImageStatus.APPROVED:
+                # 非管理员且不是只查看自己的图片时，启用混合模式
+                if not is_admin and not is_viewing_own_only and current_user:
+                    # 混合模式：显示指定状态的图片 + 自己的所有状态图片
+                    include_own_all_status = True
+                elif not is_admin and not is_viewing_own_only and status_enum != ImageStatus.APPROVED:
+                    # 未登录用户强制只能看approved
                     status_enum = ImageStatus.APPROVED
             except ValueError:
                 raise HTTPException(status_code=400, detail="Invalid status filter")
         else:
-            # 如果没有指定状态，非管理员默认只看approved状态
-            if not is_admin:
+            # 如果没有指定状态：
+            # - 管理员：可以看到所有状态
+            # - 用户只查看自己的图片：可以看到所有状态
+            # - 已登录用户（未指定uploader_id）：显示已审核的 + 自己的所有状态
+            # - 未登录用户：只看approved状态
+            if is_admin:
+                pass  # 管理员不设置状态过滤
+            elif is_viewing_own_only:
+                pass  # 只看自己的，不设置状态过滤
+            elif current_user:
+                # 已登录但未指定uploader_id：混合模式
+                status_enum = ImageStatus.APPROVED
+                include_own_all_status = True
+            else:
+                # 未登录：只看approved
                 status_enum = ImageStatus.APPROVED
         
         return await image_repository.list_images(
@@ -269,6 +289,8 @@ class ImageService:
             search=search,
             sort_field=sort_field,
             sort_order=sort_order,
+            include_own_all_status=include_own_all_status,
+            current_user_id=current_user.id if current_user else None,
         )
 
     async def get_image(
