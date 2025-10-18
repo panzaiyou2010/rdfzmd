@@ -43,6 +43,28 @@
             .btn-primary-hover {
                 @apply hover:shadow-lg hover:-translate-y-1 transition-all duration-300;
             }
+            /* 记住我复选框增强样式 */
+            input[type="checkbox"]#remember {
+                transition: all 0.2s ease;
+            }
+            input[type="checkbox"]#remember:checked {
+                background-color: #16A34A;
+                border-color: #16A34A;
+                transform: scale(1.1);
+            }
+            input[type="checkbox"]#remember:focus {
+                box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+            }
+            /* 工具提示样式 */
+            .tooltip {
+                visibility: hidden;
+                opacity: 0;
+                transition: opacity 0.3s ease, visibility 0.3s ease;
+            }
+            .group:hover .tooltip {
+                visibility: visible;
+                opacity: 1;
+            }
         }
     </style>
     <!-- 自定义样式 -->
@@ -131,10 +153,16 @@
                     <div class="flex items-center justify-between">
                         <div class="flex items-center">
                             <input id="remember" name="remember" type="checkbox" 
-                                class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
-                            <label for="remember" class="ml-2 block text-sm text-gray-700">
+                                class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded cursor-pointer transition-all">
+                            <label for="remember" class="ml-2 block text-sm text-gray-700 cursor-pointer select-none transition-all">
                                 记住我
                             </label>
+                            <div class="ml-2 relative group">
+                                <i class="fa fa-question-circle text-gray-400 text-sm cursor-help"></i>
+                                <div class="tooltip absolute left-0 bottom-full mb-2 w-48 p-2 bg-gray-800 text-white text-xs rounded shadow-lg z-10">
+                                    勾选后，下次访问将自动填充您的邮箱地址（不会保存密码）
+                                </div>
+                            </div>
                         </div>
                         <a href="forgot-password.html" class="text-sm text-primary hover:text-primary/80">
                             忘记密码？
@@ -260,6 +288,11 @@
                     }
                 });
 
+                // "记住我"复选框变化
+                this.rememberCheckbox.addEventListener('change', () => {
+                    this.handleRememberCheckboxChange();
+                });
+
                 // 表单提交
                 this.form.addEventListener('submit', (e) => {
                     e.preventDefault();
@@ -272,6 +305,36 @@
                         this.hideError();
                     });
                 });
+            }
+
+            // 处理"记住我"复选框变化
+            handleRememberCheckboxChange() {
+                const label = document.querySelector('label[for="remember"]');
+                
+                if (this.rememberCheckbox.checked) {
+                    // 添加视觉反馈
+                    label.style.fontWeight = '600';
+                    label.style.color = '#16A34A';
+                    
+                    // 显示提示消息
+                    const email = this.emailInput.value.trim();
+                    if (email) {
+                        Utils.showMessage('登录成功后将记住您的邮箱地址', 'info', 2000);
+                    } else {
+                        Utils.showMessage('请先输入邮箱地址', 'info', 2000);
+                    }
+                } else {
+                    // 恢复默认样式
+                    label.style.fontWeight = '400';
+                    label.style.color = '#374151';
+                    
+                    // 清除已保存的邮箱
+                    const rememberedEmail = localStorage.getItem('rememberedEmail');
+                    if (rememberedEmail) {
+                        localStorage.removeItem('rememberedEmail');
+                        Utils.showMessage('已取消记住邮箱', 'info', 2000);
+                    }
+                }
             }
 
             // 显示错误消息
@@ -342,7 +405,10 @@
                         this.handleRememberMe(email);
                         
                         // 显示成功消息
-                        Utils.showMessage('登录成功！正在跳转...', 'success');
+                        const rememberMessage = this.rememberCheckbox.checked ? 
+                            '登录成功！已记住您的邮箱。正在跳转...' : 
+                            '登录成功！正在跳转...';
+                        Utils.showMessage(rememberMessage, 'success');
                         
                         // 延迟跳转，让用户看到成功消息
                         setTimeout(() => {
