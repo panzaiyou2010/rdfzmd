@@ -331,7 +331,8 @@ class UsersPage {
             const safeEmail = Utils.escapeHtml(user.email || '未绑定邮箱');
             const safeGrade = Utils.escapeHtml(user.grade || '未设置');
             const safeClassName = Utils.escapeHtml(user.className || '');
-            const safeAvatar = Utils.escapeHtml(user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=16A34A&color=fff`);
+            // 使用统一的头像获取函数
+            const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(user));
             
             return `
             <li class="px-6 py-4 hover:bg-gray-50">

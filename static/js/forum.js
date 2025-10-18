@@ -32,7 +32,13 @@ class ForumPage {
 
     bindEvents() {
         if (this.loadMoreButton) {
-            this.loadMoreButton.addEventListener('click', () => this.handleLoadMore());
+            console.log('✅ "加载更多"按钮事件已绑定');
+            this.loadMoreButton.addEventListener('click', () => {
+                console.log('🖱️ "加载更多"按钮被点击');
+                this.handleLoadMore();
+            });
+        } else {
+            console.warn('⚠️ 未找到"加载更多"按钮元素');
         }
 
         if (this.searchInput) {
@@ -133,10 +139,46 @@ class ForumPage {
     }
 
     async handleLoadMore() {
-        if (this.state.loading) return;
-        if (this.state.page >= this.state.totalPages) return;
+        console.log('📋 handleLoadMore 被调用', {
+            loading: this.state.loading,
+            currentPage: this.state.page,
+            totalPages: this.state.totalPages
+        });
+        
+        if (this.state.loading) {
+            console.log('⏸️ 正在加载中，跳过本次请求');
+            return;
+        }
+        
+        if (this.state.page >= this.state.totalPages) {
+            console.log('⏸️ 已经是最后一页，无需加载更多');
+            return;
+        }
+        
+        const previousPage = this.state.page;
         this.state.page += 1;
-        await this.fetchPosts();
+        console.log(`📄 准备加载第 ${this.state.page} 页`);
+        
+        // 显示加载状态
+        if (this.loadMoreButton) {
+            this.loadMoreButton.disabled = true;
+            this.loadMoreButton.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>加载中...';
+        }
+        
+        try {
+            await this.fetchPosts();
+            console.log('✅ 加载更多成功');
+        } catch (error) {
+            // 如果加载失败，恢复页码
+            this.state.page = previousPage;
+            console.error('❌ 加载更多帖子失败:', error);
+        } finally {
+            // 恢复按钮状态
+            if (this.loadMoreButton) {
+                this.loadMoreButton.innerHTML = '加载更多帖子';
+                this.updateLoadMoreButton();
+            }
+        }
     }
 
     async fetchPosts(reset = false) {
@@ -168,25 +210,41 @@ class ForumPage {
             this.state.items = reset ? items : [...this.state.items, ...items];
             if (pagination) {
                 this.state.totalPages = pagination.totalPages || 0;
+                // 调试信息
+                console.log(`论坛帖子分页信息: 当前页=${this.state.page}, 总页数=${this.state.totalPages}, 本次加载=${items.length}条`);
             } else if (!items.length) {
                 this.state.totalPages = 1;
             }
 
             this.renderPosts();
-            this.updateLoadMoreButton();
         } catch (error) {
             Utils.handleError(error, '加载帖子');
             if (reset && this.container) {
                 this.container.innerHTML = this.renderErrorState(error);
             }
+            throw error; // 重新抛出错误以便 handleLoadMore 可以处理
         } finally {
             this.state.loading = false;
+            // 在 loading 状态更新后再更新按钮
+            this.updateLoadMoreButton();
         }
     }
 
     updateLoadMoreButton() {
-        if (!this.loadMoreButton) return;
+        if (!this.loadMoreButton) {
+            console.warn('⚠️ updateLoadMoreButton: 按钮元素不存在');
+            return;
+        }
         const hasMore = this.state.page < this.state.totalPages;
+        // 调试信息
+        console.log(`🔄 更新"加载更多"按钮状态:`, {
+            hasMore,
+            currentPage: this.state.page,
+            totalPages: this.state.totalPages,
+            loading: this.state.loading,
+            willBeHidden: !hasMore
+        });
+        
         this.loadMoreButton.classList.toggle('hidden', !hasMore);
         this.loadMoreButton.disabled = !hasMore || this.state.loading;
     }

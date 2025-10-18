@@ -501,6 +501,22 @@ class Utils {
 
         return this.formatPoints(num, { withUnit });
     }
+
+    // 获取用户头像 URL（统一的头像获取逻辑）
+    static getUserAvatar(user) {
+        if (!user) {
+            return 'https://ui-avatars.com/api/?name=Guest&background=16A34A&color=fff';
+        }
+
+        // 如果用户有自定义头像，直接返回
+        if (user.avatar) {
+            return user.avatar;
+        }
+
+        // 否则使用 ui-avatars.com API 生成默认头像
+        const displayName = user.nickname || user.username || 'User';
+        return `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=16A34A&color=fff`;
+    }
 }
 
 // 导出工具类

@@ -157,8 +157,8 @@ class App {
             userNickname.textContent = this.currentUser.nickname || this.currentUser.username;
         }
 
-        if (userAvatar && this.currentUser.avatar) {
-            userAvatar.src = this.currentUser.avatar;
+        if (userAvatar) {
+            userAvatar.src = Utils.getUserAvatar(this.currentUser);
         }
 
         // 加载用户积分（可选跳过以避免重复请求）

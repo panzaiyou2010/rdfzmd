@@ -578,8 +578,8 @@
                 const user = this.currentUser;
                 const stats = this.profileStats || {};
                 
-                // 头像和基本信息
-                const avatar = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=16A34A&color=fff`;
+                // 头像和基本信息（使用统一的头像获取函数）
+                const avatar = Utils.getUserAvatar(user);
                 document.getElementById('userAvatar').src = avatar;
                 document.getElementById('userNickname').textContent = user.nickname || user.username;
                 document.getElementById('userUsername').textContent = `@${user.username}`;
@@ -906,8 +906,8 @@
                     loggedIn.classList.remove('hidden');
                     loggedIn.classList.add('flex');
                     
-                    // 更新用户头像
-                    const avatar = this.currentUser.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(this.currentUser.username)}&background=16A34A&color=fff`;
+                    // 更新用户头像（使用统一的头像获取函数）
+                    const avatar = Utils.getUserAvatar(this.currentUser);
                     document.getElementById('navUserAvatar').src = avatar;
                     
                     // 更新用户昵称
