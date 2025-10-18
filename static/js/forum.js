@@ -120,7 +120,11 @@ class ForumPage {
                 if (!url) return;
                 const wrapper = document.createElement('div');
                 wrapper.className = 'relative w-24 h-24 rounded-lg overflow-hidden border border-gray-200';
-                wrapper.innerHTML = `<img src="${url}" alt="预览" class="object-cover w-full h-full">`;
+                const image = document.createElement('img');
+                image.src = typeof url === 'string' ? url : '';
+                image.alt = '预览';
+                image.className = 'object-cover w-full h-full';
+                wrapper.appendChild(image);
                 this.postImagesPreview.appendChild(wrapper);
             };
             reader.readAsDataURL(file);
@@ -249,22 +253,27 @@ class ForumPage {
         const pinTag = isPinned
             ? '<span class="inline-flex items-center gap-1 text-xs text-primary font-semibold bg-primary/10 px-2.5 py-1 rounded-full mr-2"><i class="fa fa-thumb-tack"></i> 置顶</span>'
             : '';
+        
+        const safeAvatar = Utils.escapeHtml(author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png');
+        const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
+        const safeTitle = Utils.escapeHtml(post.title);
+        const safeContent = Utils.escapeHtml(post.content);
 
         return `
             <div class="p-6" data-post-id="${post.id}">
                 <div class="flex justify-between items-start mb-4">
                     <div class="flex items-center space-x-3">
-                        <img src="${author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png'}" alt="用户头像" class="h-10 w-10 rounded-full object-cover border border-gray-200">
+                        <img src="${safeAvatar}" alt="用户头像" class="h-10 w-10 rounded-full object-cover border border-gray-200">
                         <div>
-                            <h3 class="font-bold text-dark">${author.nickname || author.username || '匿名用户'}</h3>
+                            <h3 class="font-bold text-dark">${safeNickname}</h3>
                             <p class="text-sm text-gray-500">发布于 ${createdAt}</p>
                         </div>
                     </div>
                     <span class="${topicBadgeClass}">${topicLabel}</span>
                 </div>
 
-                <h2 class="text-xl font-bold text-dark mb-3">${pinTag}${Utils.escapeHtml ? Utils.escapeHtml(post.title) : post.title}</h2>
-                <p class="text-gray-600 mb-4 whitespace-pre-line">${Utils.escapeHtml ? Utils.escapeHtml(post.content) : post.content}</p>
+                <h2 class="text-xl font-bold text-dark mb-3">${pinTag}${safeTitle}</h2>
+                <p class="text-gray-600 mb-4 whitespace-pre-line">${safeContent}</p>
 
                 ${imageSection}
 
@@ -304,9 +313,11 @@ class ForumPage {
 
     renderPostImage(image) {
         const url = image.thumbnailUrl || image.url;
+        const safeUrl = Utils.escapeHtml(url);
+        const safeFullUrl = Utils.escapeHtml(image.url);
         return `
-            <a href="${image.url}" target="_blank" rel="noopener" class="relative group block w-48 h-36 overflow-hidden rounded-lg">
-                <img src="${url}" alt="帖子图片" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105">
+            <a href="${safeFullUrl}" target="_blank" rel="noopener" class="relative group block w-48 h-36 overflow-hidden rounded-lg">
+                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105">
             </a>
         `;
     }

@@ -246,19 +246,25 @@ class StorePage {
             'material': '游戏材料'
         };
         
+        // 安全转义用户输入
+        const safeName = Utils.escapeHtml(product.name);
+        const safeDescription = Utils.escapeHtml(product.description || '暂无描述');
+        const safeImage = Utils.escapeHtml(product.image || 'https://picsum.photos/seed/' + product.id + '/300/200.jpg');
+        const safeCategory = Utils.escapeHtml(categoryNames[product.category] || product.category);
+        
         card.innerHTML = `
             <div class="relative ${stockClass}">
-                <img src="${product.image || 'https://picsum.photos/seed/' + product.id + '/300/200.jpg'}" 
-                     alt="${product.name}" 
+                <img src="${safeImage}" 
+                     alt="${safeName}" 
                      class="w-full h-48 object-cover">
                 ${stockStatus}
             </div>
             <div class="p-5">
                 <div class="flex justify-between items-start mb-2">
-                    <h3 class="text-lg font-semibold text-dark">${product.name}</h3>
-                    <span class="text-sm bg-gray-100 text-gray-600 px-2 py-1 rounded">${categoryNames[product.category] || product.category}</span>
+                    <h3 class="text-lg font-semibold text-dark">${safeName}</h3>
+                    <span class="text-sm bg-gray-100 text-gray-600 px-2 py-1 rounded">${safeCategory}</span>
                 </div>
-                <p class="text-gray-600 text-sm mb-4 line-clamp-2">${product.description || '暂无描述'}</p>
+                <p class="text-gray-600 text-sm mb-4 line-clamp-2">${safeDescription}</p>
                 <div class="flex justify-between items-center">
                     <div class="flex items-center">
                         <i class="fa fa-coins text-primary mr-1"></i>
@@ -292,11 +298,23 @@ class StorePage {
             if (response.success) {
                 this.selectedProduct = response.data;
                 
+                // 安全转义用户输入
+                const safeName = Utils.escapeHtml(this.selectedProduct.name);
+                const safeDescription = Utils.escapeHtml(this.selectedProduct.description || '暂无描述');
+                const safeImage = Utils.escapeHtml(this.selectedProduct.image || 'https://picsum.photos/seed/' + this.selectedProduct.id + '/400/300.jpg');
+                
                 // 填充模态框内容
-                document.getElementById('modalProductName').textContent = this.selectedProduct.name;
-                document.getElementById('modalProductImage').src = this.selectedProduct.image || 'https://picsum.photos/seed/' + this.selectedProduct.id + '/400/300.jpg';
-                document.getElementById('modalProductImage').alt = this.selectedProduct.name;
-                document.getElementById('modalProductPrice').innerHTML = `<i class="fa fa-coins text-primary mr-1"></i> ${this.selectedProduct.price}`;
+                document.getElementById('modalProductName').textContent = safeName;
+                document.getElementById('modalProductImage').src = safeImage;
+                document.getElementById('modalProductImage').alt = safeName;
+
+                const priceElement = document.getElementById('modalProductPrice');
+                priceElement.innerHTML = '';
+                const priceIcon = document.createElement('i');
+                priceIcon.className = 'fa fa-coins text-primary mr-1';
+                priceIcon.setAttribute('aria-hidden', 'true');
+                priceElement.appendChild(priceIcon);
+                priceElement.appendChild(document.createTextNode(` ${this.selectedProduct.price}`));
                 
                 // 商品分类显示名称
                 const categoryNames = {
@@ -305,7 +323,8 @@ class StorePage {
                     'privilege': '特权',
                     'material': '游戏材料'
                 };
-                document.getElementById('modalProductCategory').textContent = categoryNames[this.selectedProduct.category] || this.selectedProduct.category;
+                const safeCategory = Utils.escapeHtml(categoryNames[this.selectedProduct.category] || this.selectedProduct.category);
+                document.getElementById('modalProductCategory').textContent = safeCategory;
                 
                 // 库存状态
                 let stockText = '';
@@ -318,7 +337,7 @@ class StorePage {
                 }
                 document.getElementById('modalProductStock').innerHTML = stockText;
                 
-                document.getElementById('modalProductDescription').textContent = this.selectedProduct.description || '暂无描述';
+                document.getElementById('modalProductDescription').textContent = safeDescription;
                 
                 // 更新购买按钮状态
                 const purchaseBtn = document.getElementById('purchaseProduct');
@@ -357,7 +376,9 @@ class StorePage {
     showPurchaseConfirm() {
         if (!this.selectedProduct) return;
         
-        document.getElementById('confirmProductName').textContent = this.selectedProduct.name;
+        const safeName = Utils.escapeHtml(this.selectedProduct.name);
+        
+        document.getElementById('confirmProductName').textContent = safeName;
         document.getElementById('confirmPrice').textContent = this.selectedProduct.price;
         document.getElementById('purchaseConfirmModal').classList.remove('hidden');
     }

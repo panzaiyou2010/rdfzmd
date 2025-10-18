@@ -328,18 +328,21 @@
             users.forEach(user => {
                 const userItem = document.createElement('li');
                 userItem.className = 'px-6 py-4 hover:bg-gray-50';
+                const safeUsername = Utils.escapeHtml(user.username);
+                const safeEmail = Utils.escapeHtml(user.email);
+                const safeAvatar = Utils.escapeHtml(user.avatar || '/static/images/default-avatar.png');
                 userItem.innerHTML = `
                     <div class="flex items-center justify-between">
                         <div class="flex items-center space-x-4">
                             <div class="flex-shrink-0">
-                                <img class="h-10 w-10 rounded-full object-cover" src="${user.avatar || '/static/images/default-avatar.png'}" alt="${user.username}">
+                                <img class="h-10 w-10 rounded-full object-cover" src="${safeAvatar}" alt="${safeUsername}">
                             </div>
                             <div>
                                 <div class="flex items-center space-x-2">
-                                    <h3 class="text-sm font-medium text-gray-900">${user.username}</h3>
+                                    <h3 class="text-sm font-medium text-gray-900">${safeUsername}</h3>
                                     ${user.is_verified ? '<i class="fa fa-check-circle text-green-500" title="已验证"></i>' : ''}
                                 </div>
-                                <p class="text-sm text-gray-500">${user.email}</p>
+                                <p class="text-sm text-gray-500">${safeEmail}</p>
                             </div>
                         </div>
                         <div class="flex items-center space-x-4">
@@ -362,17 +365,20 @@
             users.forEach(user => {
                 const userCard = document.createElement('div');
                 userCard.className = 'bg-white rounded-xl shadow-card p-6';
+                const safeUsername = Utils.escapeHtml(user.username);
+                const safeEmail = Utils.escapeHtml(user.email);
+                const safeAvatar = Utils.escapeHtml(user.avatar || '/static/images/default-avatar.png');
                 userCard.innerHTML = `
                     <div class="flex items-start space-x-4 mb-4">
                         <div class="flex-shrink-0">
-                            <img class="h-12 w-12 rounded-full object-cover" src="${user.avatar || '/static/images/default-avatar.png'}" alt="${user.username}">
+                            <img class="h-12 w-12 rounded-full object-cover" src="${safeAvatar}" alt="${safeUsername}">
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center space-x-2">
-                                <h3 class="text-base font-medium text-gray-900 truncate">${user.username}</h3>
+                                <h3 class="text-base font-medium text-gray-900 truncate">${safeUsername}</h3>
                                 ${user.is_verified ? '<i class="fa fa-check-circle text-green-500" title="已验证"></i>' : ''}
                             </div>
-                            <p class="text-sm text-gray-500 truncate">${user.email}</p>
+                            <p class="text-sm text-gray-500 truncate">${safeEmail}</p>
                             <p class="text-xs text-gray-400 mt-1">${formatDate(user.created_at)}</p>
                         </div>
                     </div>

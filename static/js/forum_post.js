@@ -117,6 +117,9 @@ class ForumPostPage {
 
         const images = (post.images || []).map((image) => this.renderPostImage(image)).join('');
 
+        const safeAvatar = Utils.escapeHtml(author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png');
+        const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
+        
         this.container.innerHTML = `
             <article class="space-y-6" data-post-id="${post.id}">
                 <header class="space-y-4">
@@ -124,8 +127,8 @@ class ForumPostPage {
                         <div class="space-y-2">
                             <div class="flex items-center gap-2 text-sm text-gray-500">
                                 <span class="inline-flex items-center gap-1">
-                                    <img src="${author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png'}" alt="用户头像" class="h-8 w-8 rounded-full object-cover border border-gray-200">
-                                    <span class="font-medium text-dark">${author.nickname || author.username || '匿名用户'}</span>
+                                    <img src="${safeAvatar}" alt="用户头像" class="h-8 w-8 rounded-full object-cover border border-gray-200">
+                                    <span class="font-medium text-dark">${safeNickname}</span>
                                 </span>
                                 <span>•</span>
                                 <span>发布于 ${createdAt}</span>
@@ -193,9 +196,11 @@ class ForumPostPage {
 
     renderPostImage(image) {
         const url = image.thumbnailUrl || image.url;
+        const safeUrl = Utils.escapeHtml(url);
+        const safeFullUrl = Utils.escapeHtml(image.url);
         return `
-            <a href="${image.url}" target="_blank" rel="noopener" class="block group overflow-hidden rounded-xl border border-gray-200">
-                <img src="${url}" alt="帖子图片" class="object-cover w-full h-64 transition-transform duration-300 group-hover:scale-105">
+            <a href="${safeFullUrl}" target="_blank" rel="noopener" class="block group overflow-hidden rounded-xl border border-gray-200">
+                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-64 transition-transform duration-300 group-hover:scale-105">
             </a>
         `;
     }
@@ -239,13 +244,15 @@ class ForumPostPage {
         const author = comment.author || {};
         const createdAt = Utils.formatRelativeTime(comment.createdAt) || '刚刚';
         const canDelete = this.canDeleteComment(comment);
+        const safeAvatar = Utils.escapeHtml(author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png');
+        const safeNickname = Utils.escapeHtml(author.nickname || author.username || '用户');
         return `
             <div class="flex gap-4">
-                <img src="${author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png'}" alt="用户头像" class="h-10 w-10 rounded-full object-cover border border-gray-200">
+                <img src="${safeAvatar}" alt="用户头像" class="h-10 w-10 rounded-full object-cover border border-gray-200">
                 <div class="flex-1 space-y-2">
                     <div class="flex items-center justify-between">
                         <div>
-                            <div class="font-semibold text-dark">${author.nickname || author.username || '用户'}</div>
+                            <div class="font-semibold text-dark">${safeNickname}</div>
                             <div class="text-xs text-gray-400">${createdAt}</div>
                         </div>
                         ${canDelete ? `

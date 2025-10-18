@@ -1003,14 +1003,19 @@
                 const grades = Array.isArray(activity.rewardGradeScheme) ? activity.rewardGradeScheme : [];
 
                 const plannedPoints = participant.plannedPoints ? Utils.formatPoints(participant.plannedPoints, { withUnit: true }) : null;
+                
+                // 安全转义用户输入
+                const safeDisplayName = Utils.escapeHtml(displayName);
+                const safeAvatar = Utils.escapeHtml(avatar);
+                const safeReturnReason = participant.returnReason ? Utils.escapeHtml(participant.returnReason) : '';
 
                 return `
                     <div class="participant-card border border-gray-200 rounded-xl p-3 bg-white flex flex-col gap-3" data-participant-id="${participant.id}">
                         <div class="flex items-center gap-3">
-                            <img src="${avatar}" alt="${displayName}" class="w-10 h-10 rounded-full object-cover border border-gray-100">
+                            <img src="${safeAvatar}" alt="${safeDisplayName}" class="w-10 h-10 rounded-full object-cover border border-gray-100">
                             <div class="flex-1">
                                 <p class="text-sm font-medium text-gray-900 flex items-center gap-2">
-                                    ${displayName}
+                                    ${safeDisplayName}
                                 </p>
                                 <p class="text-xs text-gray-400">${joinedText} 加入${plannedPoints ? ` · 预估 ${plannedPoints}` : ''}</p>
                             </div>
@@ -1027,7 +1032,8 @@
                                                 const { ratioValue, computedPoints, rawPoints } = this.computeGradeRewardPoints(activity, grade.ratio);
                                                 const requiresMinimum = rawPoints > 0 && rawPoints < 1;
                                                 const note = requiresMinimum ? '（最少 1 积分）' : '';
-                                                return `<option value="${grade.id || ''}" data-computed-points="${computedPoints}" data-ratio="${ratioValue}" data-requires-minimum="${requiresMinimum}">${grade.label} · ${Utils.formatRatio(ratioValue)} · ${Utils.formatPoints(computedPoints)}${note}</option>`;
+                                                const safeGradeLabel = Utils.escapeHtml(grade.label);
+                                                return `<option value="${grade.id || ''}" data-computed-points="${computedPoints}" data-ratio="${ratioValue}" data-requires-minimum="${requiresMinimum}">${safeGradeLabel} · ${Utils.formatRatio(ratioValue)} · ${Utils.formatPoints(computedPoints)}${note}</option>`;
                                             }).join('')}
                                             <option value="__custom">自定义积分</option>
                                         </select>
@@ -1054,7 +1060,7 @@
                                         </button>
                                     ` : ''}
                                 </div>
-                                ${participant.returnedAt ? `<p class="text-xs text-gray-400">已于 ${Utils.formatDate(participant.returnedAt, 'YYYY-MM-DD HH:mm')} 退回${participant.returnReason ? ` · 原因：${participant.returnReason}` : ''}</p>` : ''}
+                                ${participant.returnedAt ? `<p class="text-xs text-gray-400">已于 ${Utils.formatDate(participant.returnedAt, 'YYYY-MM-DD HH:mm')} 退回${safeReturnReason ? ` · 原因：${safeReturnReason}` : ''}</p>` : ''}
                             </div>
                         ` : ''}
                     </div>
@@ -1515,12 +1521,18 @@
                 };
 
                 const statusBadge = statusConfig[status];
+                
+                // 安全转义用户输入
+                const safeTitle = Utils.escapeHtml(activity.title);
+                const safeDescription = Utils.escapeHtml(activity.description);
+                const safeLocation = Utils.escapeHtml(activity.location || '线上活动');
+                const safeImage = Utils.escapeHtml(activity.image || `https://picsum.photos/400/200?random=${activity.id}`);
 
                 return `
                     <div class="activity-card bg-white shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" data-activity-id="${activity.id}">
                         <div class="aspect-w-16 aspect-h-9">
-                            <img src="${activity.image || `https://picsum.photos/400/200?random=${activity.id}`}" 
-                                 alt="${activity.title}" class="w-full h-48 object-cover">
+                            <img src="${safeImage}" 
+                                 alt="${safeTitle}" class="w-full h-48 object-cover">
                         </div>
                         <div class="p-6">
                             <div class="flex items-center justify-between mb-2">
@@ -1530,8 +1542,8 @@
                                 </div>
                                 ${isJoined && !isOwner ? '<span class="badge badge-info">已参与</span>' : ''}
                             </div>
-                            <h3 class="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">${activity.title}</h3>
-                            <p class="text-gray-600 text-sm mb-4 line-clamp-3">${activity.description}</p>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">${safeTitle}</h3>
+                            <p class="text-gray-600 text-sm mb-4 line-clamp-3">${safeDescription}</p>
                             
                             <div class="space-y-2 text-sm text-gray-500">
                                 <div class="flex items-center">
@@ -1540,7 +1552,7 @@
                                 </div>
                                 <div class="flex items-center">
                                     <i class="fa fa-map-marker mr-2"></i>
-                                    <span>${activity.location || '线上活动'}</span>
+                                    <span>${safeLocation}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center">
@@ -1626,18 +1638,25 @@
 
                 const rewardSummaryHtml = this.renderRewardSummary(activity, { isOwner });
                 const participantsListHtml = this.renderParticipantsSection(participants, activity, { isOwner });
+                
+                // 安全转义所有用户输入
+                const safeTitle = Utils.escapeHtml(activity.title);
+                const safeDescription = Utils.escapeHtml(activity.description);
+                const safeLocation = Utils.escapeHtml(activity.location || '线上活动');
+                const safeRequirements = Utils.escapeHtml(activity.requirements || '');
+                const safeImage = Utils.escapeHtml(activity.featuredImage || activity.image || `https://picsum.photos/600/300?random=${activity.id}`);
 
                 modalContent.innerHTML = `
                     <div class="flex items-center justify-between pb-3 mb-4 border-b">
-                        <h3 class="text-xl font-semibold text-gray-900">${activity.title}</h3>
+                        <h3 class="text-xl font-semibold text-gray-900">${safeTitle}</h3>
                         <button id="closeModal" class="text-gray-400 hover:text-gray-600">
                             <i class="fa fa-times text-xl"></i>
                         </button>
                     </div>
                     
                     <div class="mb-6">
-                        <img src="${activity.featuredImage || activity.image || `https://picsum.photos/600/300?random=${activity.id}`}" 
-                             alt="${activity.title}" class="w-full h-64 object-cover rounded-lg">
+                        <img src="${safeImage}" 
+                             alt="${safeTitle}" class="w-full h-64 object-cover rounded-lg">
                     </div>
                     ${isOwner ? `
                         <div class="mb-4 flex items-start gap-2 p-3 rounded-lg bg-blue-50 text-blue-700 text-sm">
@@ -1649,7 +1668,7 @@
                     <div class="space-y-5">
                         <div>
                             <h4 class="font-medium text-gray-900 mb-2">活动描述</h4>
-                            <p class="text-gray-600">${activity.description}</p>
+                            <p class="text-gray-600">${safeDescription}</p>
                         </div>
                         
                         <div class="grid grid-cols-2 gap-4">
@@ -1663,7 +1682,7 @@
                             </div>
                             <div>
                                 <h4 class="font-medium text-gray-900 mb-2">活动地点</h4>
-                                <p class="text-gray-600">${activity.location || '线上活动'}</p>
+                                <p class="text-gray-600">${safeLocation}</p>
                             </div>
                             <div>
                                 <h4 class="font-medium text-gray-900 mb-2">参与人数</h4>
@@ -1671,10 +1690,10 @@
                             </div>
                         </div>
 
-                        ${activity.requirements ? `
+                        ${safeRequirements ? `
                             <div>
                                 <h4 class="font-medium text-gray-900 mb-2">参与要求</h4>
-                                <p class="text-gray-600">${activity.requirements}</p>
+                                <p class="text-gray-600">${safeRequirements}</p>
                             </div>
                         ` : ''}
                         

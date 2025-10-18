@@ -325,18 +325,26 @@ class UsersPage {
             return;
         }
 
-        this.usersListEl.innerHTML = this.users.map((user) => `
+        this.usersListEl.innerHTML = this.users.map((user) => {
+            const safeUsername = Utils.escapeHtml(user.username);
+            const safeNickname = Utils.escapeHtml(user.nickname || user.username);
+            const safeEmail = Utils.escapeHtml(user.email || '未绑定邮箱');
+            const safeGrade = Utils.escapeHtml(user.grade || '未设置');
+            const safeClassName = Utils.escapeHtml(user.className || '');
+            const safeAvatar = Utils.escapeHtml(user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=16A34A&color=fff`);
+            
+            return `
             <li class="px-6 py-4 hover:bg-gray-50">
                 <div class="flex items-center space-x-4">
                     <div class="flex-shrink-0">
                         <img class="h-12 w-12 rounded-full"
-                             src="${user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=16A34A&color=fff`}"
-                             alt="${user.username}">
+                             src="${safeAvatar}"
+                             alt="${safeUsername}">
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center space-x-3">
                             <p class="text-sm font-medium text-gray-900 truncate">
-                                ${user.nickname || user.username}
+                                ${safeNickname}
                             </p>
                             ${this.renderRoleBadge(user.role)}
                             ${user.isVerified ? '<span class="badge badge-success">已验证</span>' : '<span class="badge badge-warning">未验证</span>'}
@@ -345,11 +353,11 @@ class UsersPage {
                         <div class="flex items-center space-x-4 mt-1">
                             <p class="text-sm text-gray-500 truncate">
                                 <i class="fa fa-envelope mr-1"></i>
-                                ${user.email || '未绑定邮箱'}
+                                ${safeEmail}
                             </p>
                             <p class="text-sm text-gray-500">
                                 <i class="fa fa-graduation-cap mr-1"></i>
-                                ${user.grade || '未设置'} ${user.className || ''}
+                                ${safeGrade} ${safeClassName}
                             </p>
                         </div>
                     </div>
@@ -364,7 +372,8 @@ class UsersPage {
                     </div>
                 </div>
             </li>
-        `).join('');
+        `;
+        }).join('');
 
         if (this.paginationEl) {
             this.paginationEl.classList.toggle('hidden', this.totalPages <= 1);

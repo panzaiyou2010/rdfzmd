@@ -455,6 +455,9 @@ class App {
         const participantCount = typeof activity.participantCount === 'number' ? activity.participantCount : (activity.currentParticipants || 0);
         const maxParticipants = activity.maxParticipants || '不限';
         const rewardBadge = this.renderHomeActivityReward(activity);
+        
+        const safeTitle = Utils.escapeHtml(activity.title);
+        const safeDescription = Utils.escapeHtml(activity.description || '暂无描述');
 
         return `
             <div class="bg-white rounded-xl shadow-card overflow-hidden card-hover animate-fade-in-up">
@@ -468,9 +471,9 @@ class App {
                         <span>${startDate}</span>
                     </div>
                     <div>
-                        <h3 class="text-2xl font-bold mb-2 text-dark line-clamp-2">${activity.title}</h3>
+                        <h3 class="text-2xl font-bold mb-2 text-dark line-clamp-2">${safeTitle}</h3>
                         <p class="text-gray-600 mb-2 line-clamp-3">
-                            ${activity.description || '暂无描述'}
+                            ${safeDescription}
                         </p>
                     </div>
                     ${rewardBadge.summary}

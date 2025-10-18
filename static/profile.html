@@ -615,7 +615,12 @@
                         : user.role === 'moderator'
                             ? 'badge badge-success'
                             : 'badge badge-secondary';
-                roleElement.innerHTML = `<span class="${roleBadgeClass}">${roleTextMap[user.role] || '成员'}</span>`;
+                const safeRoleLabel = Utils.escapeHtml(roleTextMap[user.role] || '成员');
+                roleElement.innerHTML = '';
+                const roleBadge = document.createElement('span');
+                roleBadge.className = roleBadgeClass;
+                roleBadge.textContent = safeRoleLabel;
+                roleElement.appendChild(roleBadge);
 
                 document.getElementById('profileBio').textContent = user.bio || '暂无个人简介';
 
@@ -661,18 +666,22 @@
                         : `<div class="text-xs ${points > 0 ? 'text-green-600' : 'text-red-500'} mt-1">${points > 0 ? '+' : ''}${points} 积分</div>`;
                     const timeText = activity.joinedAt || activity.createdAt;
                     const description = activity.description || '';
+                    
+                    // 安全转义用户输入，防止XSS攻击
+                    const safeTitle = Utils.escapeHtml(activity.title || activity.type || '积分记录');
+                    const safeDescription = Utils.escapeHtml(description);
 
                     return `
                         <div class="border border-gray-200 rounded-lg p-4 mb-4 hover:shadow-sm transition-shadow">
-                            <div class="flex items-center justify-between">
-                                <div class="flex-1 pr-4">
-                                    <h4 class="text-sm font-medium text-gray-900">${activity.title || activity.type || '积分记录'}</h4>
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div class="flex-1">
+                                    <h4 class="text-sm font-medium text-gray-900 break-words">${safeTitle}</h4>
                                     <p class="text-xs text-gray-500 mt-1">
                                         发生时间：${Utils.formatDate(timeText, 'YYYY-MM-DD HH:mm')}
                                     </p>
-                                    ${description ? `<p class="text-xs text-gray-500 mt-2 leading-snug">${description}</p>` : ''}
+                                    ${safeDescription ? `<p class="text-xs text-gray-500 mt-2 leading-snug break-words">${safeDescription}</p>` : ''}
                                 </div>
-                                <div class="text-right">
+                                <div class="text-left sm:text-right flex-shrink-0">
                                     <span class="badge ${status.badge}">${status.label}</span>
                                     ${pointsText}
                                 </div>
@@ -920,11 +929,12 @@
                     }
                     
                     // 更新移动端用户信息
+                    const safeNickname = Utils.escapeHtml(this.currentUser.nickname || this.currentUser.username);
                     mobileUserSection.innerHTML = `
                         <div class="flex items-center px-3 py-2">
-                            <img src="${avatar}" alt="用户头像" class="h-8 w-8 rounded-full mr-3">
+                            <img src="${Utils.escapeHtml(avatar)}" alt="用户头像" class="h-8 w-8 rounded-full mr-3">
                             <div class="flex-1">
-                                <div class="text-base font-medium text-dark">${this.currentUser.nickname || this.currentUser.username}</div>
+                                <div class="text-base font-medium text-dark">${safeNickname}</div>
                                 <div class="text-sm text-gray-500">积分: ${balance}</div>
                             </div>
                         </div>
