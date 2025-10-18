@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "lastUpdate": "2025-10-18T16:19:38",
+  "versionStrategy": "timestamp",
+  "excludePatterns": [
+    "test_*.html",
+    "*_backup.html"
+  ],
+  "includeExtensions": [
+    ".css",
+    ".js"
+  ],
+  "ignorePaths": [
+    "https://",
+    "http://",
+    "//"
+  ],
+  "notes": "配置文件用于缓存破坏脚本"
+}

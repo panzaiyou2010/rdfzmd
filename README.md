@@ -17,6 +17,7 @@ Content creation · Image gallery · Events · Forum · Server status · Unified
 - Interaction: 统一多态点赞 (post/image/topic/event)
 - Observability & Safety: 审计日志、软删除、统一错误响应、字段一致命名策略
 - Extensibility: 预留通知、版本历史、国际化、多语言分类
+- **Frontend Cache Management**: 自动版本控制，智能缓存破坏，无需用户手动清除缓存
 
 ## 3. Documentation
 
@@ -175,7 +176,63 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - 记录 refresh token 的 UA / IP / 最后使用时间，提供安全面板
 - 高敏操作二次验证（Re-auth / OTP）
 
-## 11. License
+## 11. Frontend Cache Management（前端缓存管理）🆕
+
+为解决前端更新后用户需要手动清除缓存的问题，项目已实现**自动缓存破坏（Cache Busting）**方案。
+
+### 特性
+
+- ✅ 自动为静态资源（CSS/JS）添加版本号
+- ✅ 用户无需手动清除缓存
+- ✅ 浏览器自动加载最新版本
+- ✅ 充分利用浏览器缓存提升性能
+- ✅ 一键发布工具
+
+### 快速使用
+
+```bash
+# 方法一：一键发布（推荐）
+./scripts/release.sh          # macOS/Linux
+scripts\release.bat           # Windows
+
+# 方法二：手动更新版本号
+python scripts/add_cache_buster.py
+
+# 验证配置
+python scripts/verify_cache_buster.py
+```
+
+### 工作原理
+
+脚本自动将：
+```html
+<link rel="stylesheet" href="css/style.css">
+<script src="js/app.js"></script>
+```
+
+转换为：
+```html
+<link rel="stylesheet" href="css/style.css?v=20251018161938">
+<script src="js/app.js?v=20251018161938">
+```
+
+版本号变化时，浏览器识别为新资源并自动下载最新版本。
+
+### 相关文档
+
+- [详细使用指南](docs/cache_buster_guide.md)
+- [解决方案总结](docs/cache_solution_summary.md)
+- [快速开始](scripts/README_CACHE_BUSTER.md)
+- [在线演示](static/cache_demo.html)
+
+### 当前状态
+
+- ✅ 16 个HTML文件已配置
+- ✅ 70 个静态资源已添加版本号
+- ✅ 统一版本号管理
+- ✅ 跨平台支持（Windows/macOS/Linux）
+
+## 12. License
 
 待定（建议：MIT 或 Apache-2.0）
 
