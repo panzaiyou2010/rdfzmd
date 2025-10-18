@@ -28,6 +28,7 @@ class ForumTopic(str, Enum):
     SURVIVAL = "survival"
     CREATIVE = "creative"
     EVENTS = "events"
+    DEVELOPMENT = "development"
     SUGGESTIONS = "suggestions"
 
 
