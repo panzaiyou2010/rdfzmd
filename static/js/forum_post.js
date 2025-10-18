@@ -117,7 +117,7 @@ class ForumPostPage {
 
         const images = (post.images || []).map((image) => this.renderPostImage(image)).join('');
 
-        const safeAvatar = Utils.escapeHtml(author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png');
+        const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
         
         this.container.innerHTML = `
@@ -244,7 +244,7 @@ class ForumPostPage {
         const author = comment.author || {};
         const createdAt = Utils.formatRelativeTime(comment.createdAt) || '刚刚';
         const canDelete = this.canDeleteComment(comment);
-        const safeAvatar = Utils.escapeHtml(author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png');
+        const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '用户');
         return `
             <div class="flex gap-4">

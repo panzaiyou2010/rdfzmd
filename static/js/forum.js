@@ -312,7 +312,7 @@ class ForumPage {
             ? '<span class="inline-flex items-center gap-1 text-xs text-primary font-semibold bg-primary/10 px-2.5 py-1 rounded-full mr-2"><i class="fa fa-thumb-tack"></i> 置顶</span>'
             : '';
         
-        const safeAvatar = Utils.escapeHtml(author.avatar || 'https://cdn.jsdelivr.net/gh/identicons/github.png');
+        const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
         const safeTitle = Utils.escapeHtml(post.title);
         const safeContent = Utils.escapeHtml(post.content);
