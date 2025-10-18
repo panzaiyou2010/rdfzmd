@@ -258,15 +258,33 @@ class UsersPage {
 
     setLoading(isLoading) {
         this.loading = isLoading;
-        if (isLoading && this.usersListEl) {
-            this.usersListEl.innerHTML = `
-                <li class="px-6 py-12">
-                    <div class="text-center">
-                        <i class="fa fa-spinner fa-spin text-4xl text-gray-300 mb-4"></i>
-                        <p class="text-gray-500">正在加载用户数据...</p>
-                    </div>
-                </li>
+        const usersListMobile = document.getElementById('usersListMobile');
+        
+        if (isLoading) {
+            const loadingHtml = `
+                <div class="text-center">
+                    <i class="fa fa-spinner fa-spin text-4xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">正在加载用户数据...</p>
+                </div>
             `;
+            
+            // 桌面端加载状态
+            if (this.usersListEl) {
+                this.usersListEl.innerHTML = `
+                    <li class="px-6 py-12">
+                        ${loadingHtml}
+                    </li>
+                `;
+            }
+            
+            // 移动端加载状态
+            if (usersListMobile) {
+                usersListMobile.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-card p-6">
+                        ${loadingHtml}
+                    </div>
+                `;
+            }
         }
     }
 
@@ -301,7 +319,9 @@ class UsersPage {
     }
 
     displayUsers() {
-        if (!this.usersListEl) {
+        const usersListMobile = document.getElementById('usersListMobile');
+        
+        if (!this.usersListEl && !usersListMobile) {
             return;
         }
 
@@ -310,71 +330,137 @@ class UsersPage {
             const description = this.usernameExact
                 ? '请确认用户名是否正确，或清空搜索条件后再试。'
                 : '尝试调整搜索条件或筛选器';
-            this.usersListEl.innerHTML = `
-                <li class="px-6 py-12">
-                    <div class="text-center">
-                        <i class="fa fa-users text-4xl text-gray-300 mb-4"></i>
-                        <h3 class="text-lg font-medium text-gray-900 mb-2">${title}</h3>
-                        <p class="text-gray-500">${description}</p>
+            
+            // 桌面端空状态
+            if (this.usersListEl) {
+                this.usersListEl.innerHTML = `
+                    <li class="px-6 py-12">
+                        <div class="text-center">
+                            <i class="fa fa-users text-4xl text-gray-300 mb-4"></i>
+                            <h3 class="text-lg font-medium text-gray-900 mb-2">${title}</h3>
+                            <p class="text-gray-500">${description}</p>
+                        </div>
+                    </li>
+                `;
+            }
+            
+            // 移动端空状态
+            if (usersListMobile) {
+                usersListMobile.innerHTML = `
+                    <div class="bg-white rounded-xl shadow-card p-6">
+                        <div class="text-center">
+                            <i class="fa fa-users text-4xl text-gray-300 mb-4"></i>
+                            <h3 class="text-lg font-medium text-gray-900 mb-2">${title}</h3>
+                            <p class="text-gray-500">${description}</p>
+                        </div>
                     </div>
-                </li>
-            `;
+                `;
+            }
+            
             if (this.paginationEl) {
                 this.paginationEl.classList.add('hidden');
             }
             return;
         }
 
-        this.usersListEl.innerHTML = this.users.map((user) => {
-            const safeUsername = Utils.escapeHtml(user.username);
-            const safeNickname = Utils.escapeHtml(user.nickname || user.username);
-            const safeEmail = Utils.escapeHtml(user.email || '未绑定邮箱');
-            const safeGrade = Utils.escapeHtml(user.grade || '未设置');
-            const safeClassName = Utils.escapeHtml(user.className || '');
-            // 使用统一的头像获取函数
-            const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(user));
-            
-            return `
-            <li class="px-6 py-4 hover:bg-gray-50">
-                <div class="flex items-center space-x-4">
-                    <div class="flex-shrink-0">
-                        <img class="h-12 w-12 rounded-full"
-                             src="${safeAvatar}"
-                             alt="${safeUsername}">
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center space-x-3">
-                            <p class="text-sm font-medium text-gray-900 truncate">
-                                ${safeNickname}
-                            </p>
-                            ${this.renderRoleBadge(user.role)}
-                            ${user.isVerified ? '<span class="badge badge-success">已验证</span>' : '<span class="badge badge-warning">未验证</span>'}
-                            ${this.renderStatusBadge(user.isActive)}
+        // 渲染桌面端列表
+        if (this.usersListEl) {
+            this.usersListEl.innerHTML = this.users.map((user) => {
+                const safeUsername = Utils.escapeHtml(user.username);
+                const safeNickname = Utils.escapeHtml(user.nickname || user.username);
+                const safeEmail = Utils.escapeHtml(user.email || '未绑定邮箱');
+                const safeGrade = Utils.escapeHtml(user.grade || '未设置');
+                const safeClassName = Utils.escapeHtml(user.className || '');
+                // 使用统一的头像获取函数
+                const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(user));
+                
+                return `
+                <li class="px-6 py-4 hover:bg-gray-50">
+                    <div class="flex items-center space-x-4">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full"
+                                 src="${safeAvatar}"
+                                 alt="${safeUsername}">
                         </div>
-                        <div class="flex items-center space-x-4 mt-1">
-                            <p class="text-sm text-gray-500 truncate">
-                                <i class="fa fa-envelope mr-1"></i>
-                                ${safeEmail}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center space-x-3">
+                                <p class="text-sm font-medium text-gray-900 truncate">
+                                    ${safeNickname}
+                                </p>
+                                ${this.renderRoleBadge(user.role)}
+                                ${user.isVerified ? '<span class="badge badge-success">已验证</span>' : '<span class="badge badge-warning">未验证</span>'}
+                                ${this.renderStatusBadge(user.isActive)}
+                            </div>
+                            <div class="flex items-center space-x-4 mt-1">
+                                <p class="text-sm text-gray-500 truncate">
+                                    <i class="fa fa-envelope mr-1"></i>
+                                    ${safeEmail}
+                                </p>
+                                <p class="text-sm text-gray-500">
+                                    <i class="fa fa-graduation-cap mr-1"></i>
+                                    ${safeGrade} ${safeClassName}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex-shrink-0 text-right">
+                            <div class="text-sm text-gray-500 mb-2">
+                                <div>注册：${Utils.formatDate(user.createdAt, 'YYYY-MM-DD')}</div>
+                                <div>登录：${user.lastLoginAt ? Utils.formatRelativeTime(user.lastLoginAt) : '从未'}</div>
+                            </div>
+                            <div class="flex space-x-2">
+                                ${this.renderActionButtons(user)}
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            `;
+            }).join('');
+        }
+
+        // 渲染移动端卡片列表
+        if (usersListMobile) {
+            usersListMobile.innerHTML = this.users.map((user) => {
+                const safeUsername = Utils.escapeHtml(user.username);
+                const safeNickname = Utils.escapeHtml(user.nickname || user.username);
+                const safeEmail = Utils.escapeHtml(user.email || '未绑定邮箱');
+                const safeGrade = Utils.escapeHtml(user.grade || '未设置');
+                const safeClassName = Utils.escapeHtml(user.className || '');
+                const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(user));
+                
+                return `
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    <div class="flex items-start space-x-4 mb-4">
+                        <div class="flex-shrink-0">
+                            <img class="h-12 w-12 rounded-full object-cover" src="${safeAvatar}" alt="${safeUsername}">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center space-x-2 mb-1">
+                                <h3 class="text-base font-medium text-gray-900 truncate">${safeNickname}</h3>
+                            </div>
+                            <div class="flex flex-wrap gap-1 mb-2">
+                                ${this.renderRoleBadge(user.role)}
+                                ${user.isVerified ? '<span class="badge badge-success text-xs">已验证</span>' : '<span class="badge badge-warning text-xs">未验证</span>'}
+                                ${this.renderStatusBadge(user.isActive)}
+                            </div>
+                            <p class="text-sm text-gray-500 truncate mb-1">
+                                <i class="fa fa-envelope mr-1"></i>${safeEmail}
                             </p>
                             <p class="text-sm text-gray-500">
-                                <i class="fa fa-graduation-cap mr-1"></i>
-                                ${safeGrade} ${safeClassName}
+                                <i class="fa fa-graduation-cap mr-1"></i>${safeGrade} ${safeClassName}
                             </p>
+                            <div class="text-xs text-gray-400 mt-2">
+                                <div>注册：${Utils.formatDate(user.createdAt, 'YYYY-MM-DD')}</div>
+                                <div>登录：${user.lastLoginAt ? Utils.formatRelativeTime(user.lastLoginAt) : '从未'}</div>
+                            </div>
                         </div>
                     </div>
-                    <div class="flex-shrink-0 text-right">
-                        <div class="text-sm text-gray-500 mb-2">
-                            <div>注册：${Utils.formatDate(user.createdAt, 'YYYY-MM-DD')}</div>
-                            <div>登录：${user.lastLoginAt ? Utils.formatRelativeTime(user.lastLoginAt) : '从未'}</div>
-                        </div>
-                        <div class="flex space-x-2">
-                            ${this.renderActionButtons(user)}
-                        </div>
+                    <div class="flex items-center justify-start gap-2 pt-4 border-t border-gray-100">
+                        ${this.renderActionButtons(user)}
                     </div>
                 </div>
-            </li>
-        `;
-        }).join('');
+            `;
+            }).join('');
+        }
 
         if (this.paginationEl) {
             this.paginationEl.classList.toggle('hidden', this.totalPages <= 1);
@@ -582,17 +668,34 @@ class UsersPage {
     renderForbidden(message) {
         this.accessDenied = true;
         this.updateStatistics(null);
+        const usersListMobile = document.getElementById('usersListMobile');
+        
+        const forbiddenHtml = `
+            <div class="text-center">
+                <i class="fa fa-lock text-4xl text-gray-300 mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">无法访问</h3>
+                <p class="text-gray-500">${message}</p>
+            </div>
+        `;
+        
+        // 桌面端禁止访问状态
         if (this.usersListEl) {
             this.usersListEl.innerHTML = `
                 <li class="px-6 py-12">
-                    <div class="text-center">
-                        <i class="fa fa-lock text-4xl text-gray-300 mb-4"></i>
-                        <h3 class="text-lg font-medium text-gray-900 mb-2">无法访问</h3>
-                        <p class="text-gray-500">${message}</p>
-                    </div>
+                    ${forbiddenHtml}
                 </li>
             `;
         }
+        
+        // 移动端禁止访问状态
+        if (usersListMobile) {
+            usersListMobile.innerHTML = `
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    ${forbiddenHtml}
+                </div>
+            `;
+        }
+        
         if (this.paginationEl) {
             this.paginationEl.classList.add('hidden');
         }
@@ -625,21 +728,41 @@ class UsersPage {
     }
 
     showError(message) {
-        if (!this.usersListEl) {
+        const usersListMobile = document.getElementById('usersListMobile');
+        
+        if (!this.usersListEl && !usersListMobile) {
             return;
         }
-        this.usersListEl.innerHTML = `
-            <li class="px-6 py-12">
-                <div class="text-center">
-                    <i class="fa fa-exclamation-triangle text-4xl text-red-400 mb-4"></i>
-                    <h3 class="text-lg font-medium text-gray-900 mb-2">加载失败</h3>
-                    <p class="text-gray-500">${message}</p>
-                    <button id="reloadUsers" class="mt-4 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90">
-                        重新加载
-                    </button>
-                </div>
-            </li>
+        
+        const errorHtml = `
+            <div class="text-center">
+                <i class="fa fa-exclamation-triangle text-4xl text-red-400 mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">加载失败</h3>
+                <p class="text-gray-500">${message}</p>
+                <button id="reloadUsers" class="mt-4 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90">
+                    重新加载
+                </button>
+            </div>
         `;
+        
+        // 桌面端错误状态
+        if (this.usersListEl) {
+            this.usersListEl.innerHTML = `
+                <li class="px-6 py-12">
+                    ${errorHtml}
+                </li>
+            `;
+        }
+        
+        // 移动端错误状态
+        if (usersListMobile) {
+            usersListMobile.innerHTML = `
+                <div class="bg-white rounded-xl shadow-card p-6">
+                    ${errorHtml}
+                </div>
+            `;
+        }
+        
         const reloadBtn = document.getElementById('reloadUsers');
         if (reloadBtn) {
             reloadBtn.addEventListener('click', () => window.location.reload());
