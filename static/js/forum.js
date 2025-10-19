@@ -481,6 +481,7 @@ class ForumPage {
             survival: 'bg-green-100 text-green-700 text-xs font-medium px-2.5 py-0.5 rounded',
             creative: 'bg-purple-100 text-purple-700 text-xs font-medium px-2.5 py-0.5 rounded',
             events: 'bg-blue-100 text-blue-700 text-xs font-medium px-2.5 py-0.5 rounded',
+            development: 'bg-red-100 text-red-700 text-xs font-medium px-2.5 py.0.5 rounded',
             suggestions: 'bg-amber-100 text-amber-700 text-xs font-medium px-2.5 py-0.5 rounded',
         };
         return map[String(topic).toLowerCase()] || map.general;
@@ -495,6 +496,7 @@ class ForumPage {
             survival: '生存技巧',
             creative: '创造模式',
             events: '活动讨论',
+            development: '开发讨论',
             suggestions: '建议反馈',
         };
         return map[String(topic).toLowerCase()] || '综合讨论';
