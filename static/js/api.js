@@ -564,6 +564,12 @@ class ApiService {
         });
     }
 
+    async getForumPostLiked(postId) {
+        return this.get(CONFIG.ENDPOINTS.FORUM_POST_LIKE, {
+            urlParams: { id: postId },
+        });
+    }
+
     async createForumPost(payload) {
         const isFormData = typeof FormData !== 'undefined' && payload instanceof FormData;
         return this.post(CONFIG.ENDPOINTS.FORUM_POSTS, payload, {
