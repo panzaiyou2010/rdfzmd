@@ -204,8 +204,6 @@ class ImageService:
 
     async def _store_file(self, *, data: bytes, ext: str) -> tuple[str, str, str]:
         import aiofiles
-        from app.core.config import get_settings
-
         filename = f"{uuid4().hex}.{ext}"
         storage_path = self.upload_dir / filename
 
@@ -214,9 +212,7 @@ class ImageService:
             await f.write(data)
 
         relative_path = str(UPLOAD_SUBDIR / filename)
-        settings = get_settings()
-        root_path = settings.root_path.rstrip("/") if settings.root_path else ""
-        url = f"{root_path}/static/{relative_path.replace(chr(92), '/')}"
+        url = f"/static/{relative_path.replace(chr(92), '/')}"
 
         # 生成缩略图
         thumbnail_url = url  # 默认使用原图URL
@@ -227,7 +223,7 @@ class ImageService:
             async with aiofiles.open(thumb_path, "wb") as f:
                 await f.write(thumbnail_data)
             thumb_relative = str(UPLOAD_SUBDIR / thumb_filename)
-            thumbnail_url = f"{root_path}/static/{thumb_relative.replace(chr(92), '/')}"
+            thumbnail_url = f"/static/{thumb_relative.replace(chr(92), '/')}"
 
         return str(storage_path), url, thumbnail_url
 

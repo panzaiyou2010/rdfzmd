@@ -200,18 +200,14 @@ class ForumPostPage {
             return ''; // 不显示未审核的图片
         }
 
-        const baseUrl = CONFIG.API_BASE_URL.replace('/rdfz-md-server', '');
         const thumbnailUrl = image.thumbnailUrl || image.url;
         const fullUrl = image.url;
-
-        // 确保URL是完整的，如果是相对路径则添加基础URL
         const safeUrl = Utils.escapeHtml(
-            thumbnailUrl?.startsWith('http') ? thumbnailUrl : `${baseUrl}${thumbnailUrl}`
+            thumbnailUrl?.startsWith('http') ? thumbnailUrl : CONFIG.API_BASE_URL + thumbnailUrl
         );
         const safeFullUrl = Utils.escapeHtml(
-            fullUrl?.startsWith('http') ? fullUrl : `${baseUrl}${fullUrl}`
+            fullUrl?.startsWith('http') ? fullUrl : CONFIG.API_BASE_URL + fullUrl
         );
-
         return `
             <a href="${safeFullUrl}" target="_blank" rel="noopener" class="block group overflow-hidden rounded-xl border border-gray-200">
                 <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-64 transition-transform duration-300 group-hover:scale-105"
