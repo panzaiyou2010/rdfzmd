@@ -64,6 +64,11 @@ class ForumPostPage {
                 throw new Error(response.message || '加载帖子失败');
             }
             this.state.post = response.data;
+            const likedResponse = await apiService.getForumPostLiked(this.postId);
+            if (likedResponse.code !== 0) {
+                throw new Error(response.message || '加载帖子失败');
+            }
+            this.state.post.liked = likedResponse.data.liked;
             this.state.comments = Array.isArray(response.data.comments) ? response.data.comments : [];
             this.renderPost();
             this.renderComments();

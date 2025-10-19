@@ -411,6 +411,20 @@ async def toggle_like(
         "data": ForumLikePayload(liked=liked, like_count=like_count),
     }
 
+@router.get("/{post_id}/like", response_model=ApiResponse[ForumLikePayload])
+async def get_like(
+        post_id: str,
+        db: AsyncSession = Depends(get_db),
+        current_user: User = Depends(get_current_user),
+):
+    post = await forum_service.get_post(db, post_id)
+    liked, like_count = await forum_service.get_liked(db, post, current_user)
+    return {
+        "code": 0,
+        "message": "OK",
+        "data": ForumLikePayload(liked=liked, like_count=like_count),
+    }
+
 
 @router.post("/{post_id}/award", response_model=ApiResponse[ForumPostSummary])
 async def award_points(

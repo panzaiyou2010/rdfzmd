@@ -150,6 +150,9 @@ class ForumService:
         await db.refresh(post)
         return True, post.like_count
 
+    async def get_liked(self, db: AsyncSession, post: ForumPost, user: User) -> tuple[bool, int]:
+        return (await forum_repository.get_like(db, user_id=user.id, post_id=post.id)) is not None, post.like_count
+
     async def add_comment(
         self,
         db: AsyncSession,
