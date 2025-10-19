@@ -217,7 +217,12 @@ class ForumService:
         if desired_order is None and not uploads:
             return
 
-        image_ids = list(desired_order) if desired_order is not None else [link.image_id for link in post.image_links]
+        # Get current image links via direct query to avoid lazy loading greenlet issues
+        from sqlalchemy import select
+        from ..models.forum import ForumPostImage
+        result = await db.execute(select(ForumPostImage).where(ForumPostImage.post_id == post.id).order_by(ForumPostImage.sort_order))
+        current_image_links = result.scalars().all()
+        image_ids = list(desired_order) if desired_order is not None else [link.image_id for link in current_image_links]
         uploaded_ids = await self._persist_uploads(db, post, actor, uploads)
 
         for image_id in uploaded_ids:
@@ -257,18 +262,30 @@ class ForumService:
         actor: User,
         uploads: Sequence[UploadFile],
     ) -> list[str]:
+        import logging
+        logger = logging.getLogger("forum.upload")
         created_ids: list[str] = []
+        logger.info(f"[UPLOAD] 开始处理 {len(uploads)} 个上传文件，帖子ID={post.id}, 作者={actor.id}")
         for upload in uploads:
-            image = await image_service.create_image(
-                db,
-                uploader=actor,
-                upload=upload,
-                title=upload.filename or post.title,
-                description=f"帖子《{post.title}》附件",
-                tag_names=[post.topic.value, "forum"],
-                status_value="approved" if actor.role in {"admin", "super_admin"} else None,
-            )
-            created_ids.append(image.id)
+            try:
+                logger.info(f"[UPLOAD] 正在上传文件: filename={upload.filename}, content_type={getattr(upload, 'content_type', None)}, size={getattr(upload, 'size', '未知')}")
+                image = await image_service.create_image(
+                    db,
+                    uploader=actor,
+                    upload=upload,
+                    title=upload.filename or post.title,
+                    description=f"帖子《{post.title}》附件",
+                    tag_names=[post.topic.value, "forum"],
+                    status_value="approved" if actor.role in {"admin", "super_admin"} else None,
+                )
+                created_ids.append(image.id)
+                logger.info(f"[UPLOAD] 上传成功: image_id={image.id}, url={image.url}, status={image.status}")
+            except Exception as e:
+                logger.error(f"[UPLOAD] 上传失败: filename={getattr(upload, 'filename', None)}, 错误={e}")
+                import traceback
+                logger.error(f"[UPLOAD] Traceback: {traceback.format_exc()}")
+                continue
+        logger.info(f"[UPLOAD] 上传流程结束，成功图片数={len(created_ids)}，图片IDs={created_ids}")
         return created_ids
 
     # -------------------------------------------------------------

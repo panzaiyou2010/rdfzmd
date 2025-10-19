@@ -115,7 +115,7 @@ class ForumPostPage {
 
         this.breadcrumbTitle.textContent = post.title || '帖子详情';
 
-        const images = (post.images || []).map((image) => this.renderPostImage(image)).join('');
+        const images = (post.images || []).filter(img => img && img.url).map((image) => this.renderPostImage(image)).filter(html => html).join('');
 
         const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
@@ -195,12 +195,28 @@ class ForumPostPage {
     }
 
     renderPostImage(image) {
-        const url = image.thumbnailUrl || image.url;
-        const safeUrl = Utils.escapeHtml(url);
-        const safeFullUrl = Utils.escapeHtml(image.url);
+        // 检查图片状态，只显示已审核通过的图片
+        if (image.status && image.status !== 'approved') {
+            return ''; // 不显示未审核的图片
+        }
+
+        const baseUrl = CONFIG.API_BASE_URL.replace('/rdfz-md-server', '');
+        const thumbnailUrl = image.thumbnailUrl || image.url;
+        const fullUrl = image.url;
+
+        // 确保URL是完整的，如果是相对路径则添加基础URL
+        const safeUrl = Utils.escapeHtml(
+            thumbnailUrl?.startsWith('http') ? thumbnailUrl : `${baseUrl}${thumbnailUrl}`
+        );
+        const safeFullUrl = Utils.escapeHtml(
+            fullUrl?.startsWith('http') ? fullUrl : `${baseUrl}${fullUrl}`
+        );
+
         return `
             <a href="${safeFullUrl}" target="_blank" rel="noopener" class="block group overflow-hidden rounded-xl border border-gray-200">
-                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-64 transition-transform duration-300 group-hover:scale-105">
+                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-64 transition-transform duration-300 group-hover:scale-105"
+                     onerror="this.style.display='none'; this.parentElement.style.display='none';"
+                     onload="this.style.display='block';">
             </a>
         `;
     }

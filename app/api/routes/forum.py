@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFil
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...api.deps import get_current_admin, get_current_user
+from ...api.deps import get_current_admin, get_current_user, get_current_user_optional
 from ...core.database import get_db
 from ...models.forum import ForumPost, ForumComment
 from ...models.user import User
@@ -67,29 +67,42 @@ def _serialize_comment(comment) -> ForumCommentOut:
     )
 
 
-def _serialize_post_images(post: ForumPost) -> List[ForumPostImageOut]:
+def _serialize_post_images(post: ForumPost, current_user: Optional[User] = None) -> List[ForumPostImageOut]:
     images: List[ForumPostImageOut] = []
     for link in getattr(post, "image_links", []) or []:
         image = getattr(link, "image", None)
         if not image:
             continue
-        status_value = None
+
+        # 权限检查：管理员和图片作者可以看到所有状态的图片，普通用户只能看到已审核的图片
         image_status = getattr(image, "status", None)
+        is_admin = current_user and current_user.role in {"admin", "super_admin"}
+        is_image_owner = current_user and current_user.id == image.uploader_id
+
+        if not is_admin and not is_image_owner and image_status and str(image_status) != "approved":
+            continue
+
+        # 保证 status 字段为字符串，前端只认 'approved' 等字符串
+        status_str = None
         if image_status is not None:
-            status_value = getattr(image_status, "value", None) or str(image_status)
+            if hasattr(image_status, "value"):
+                status_str = str(image_status.value)
+            else:
+                status_str = str(image_status)
+
         images.append(
             ForumPostImageOut(
                 id=image.id,
                 url=image.url,
                 thumbnail_url=image.thumbnail_url,
                 title=image.title,
-                status=status_value,
+                status=status_str,
             )
         )
     return images
 
 
-def _serialize_summary(post: ForumPost) -> ForumPostSummary:
+def _serialize_summary(post: ForumPost, current_user: Optional[User] = None) -> ForumPostSummary:
     author = _serialize_user(post.author)
     last_reply_by = _serialize_user(post.last_reply_by)
     return ForumPostSummary(
@@ -108,12 +121,12 @@ def _serialize_summary(post: ForumPost) -> ForumPostSummary:
         last_reply_at=post.last_reply_at,
         author=author,
         last_reply_by=last_reply_by,
-        images=_serialize_post_images(post),
+        images=_serialize_post_images(post, current_user),
     )
 
 
-def _serialize_detail(post: ForumPost, comments: Optional[List] = None) -> ForumPostDetail:
-    summary = _serialize_summary(post)
+def _serialize_detail(post: ForumPost, comments: Optional[List] = None, current_user: Optional[User] = None) -> ForumPostDetail:
+    summary = _serialize_summary(post, current_user)
     comment_objs = comments if comments is not None else getattr(post, "comments", []) or []
     comment_payload = [_serialize_comment(comment) for comment in comment_objs]
     return ForumPostDetail(
@@ -198,14 +211,25 @@ def _extract_image_ids_from_form(form) -> Optional[List[str]]:
 
 def _collect_uploads(form) -> List[UploadFile]:
     uploads: List[UploadFile] = []
+    print(f"[DEBUG] _collect_uploads called with form: {type(form)}")
+
     if hasattr(form, "multi_items"):
-        for _key, value in form.multi_items():
-            if isinstance(value, UploadFile):
+        print(f"[DEBUG] Using multi_items approach")
+        for key, value in form.multi_items():
+            print(f"[DEBUG] Processing key='{key}', value type={type(value)}, has filename={hasattr(value, 'filename')}, has read={hasattr(value, 'read')}")
+            # Check for UploadFile interface - both fastapi and starlette types
+            if hasattr(value, 'filename') and hasattr(value, 'read'):
+                print(f"[DEBUG] Adding UploadFile: {value}")
                 uploads.append(value)
     else:
+        print(f"[DEBUG] Using form.values() approach")
         for value in form.values():
-            if isinstance(value, UploadFile):
+            print(f"[DEBUG] Processing value type={type(value)}, has filename={hasattr(value, 'filename')}, has read={hasattr(value, 'read')}")
+            if hasattr(value, 'filename') and hasattr(value, 'read'):
+                print(f"[DEBUG] Adding UploadFile: {value}")
                 uploads.append(value)
+
+    print(f"[DEBUG] Final uploads list: {uploads}, count: {len(uploads)}")
     return uploads
 
 
@@ -297,6 +321,7 @@ async def _parse_update_request(request: Request):
 
 @router.get("", response_model=ApiResponse[dict])
 async def list_posts(
+    request: Request,
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     topic: Optional[str] = Query(None),
@@ -305,6 +330,7 @@ async def list_posts(
     sort_field: str = Query("created_at", alias="sortField"),
     sort_order: str = Query("desc", alias="sortOrder"),
     db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     posts, total = await forum_service.list_posts(
         db,
@@ -316,7 +342,7 @@ async def list_posts(
         sort_field=sort_field,
         sort_order=sort_order,
     )
-    items = [_serialize_summary(post) for post in posts]
+    items = [_serialize_summary(post, current_user) for post in posts]
     total_pages = (total + limit - 1) // limit if total else 0
     pagination = Pagination(page=page, limit=limit, total=total, total_pages=total_pages)
     return {
@@ -330,11 +356,16 @@ async def list_posts(
 
 
 @router.get("/{post_id}", response_model=ApiResponse[ForumPostDetail])
-async def get_post_detail(post_id: str, db: AsyncSession = Depends(get_db)):
+async def get_post_detail(
+    post_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional)
+):
     post = await forum_service.get_post(db, post_id)
     post = await forum_service.increment_views(db, post)
     comments = await forum_service.list_comments(db, post_id)
-    detail = _serialize_detail(post, comments)
+    detail = _serialize_detail(post, comments, current_user)
     return {"code": 0, "message": "OK", "data": detail}
 
 
@@ -344,18 +375,64 @@ async def create_post(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    payload, uploads, image_ids = await _parse_create_request(request)
-    post = await forum_service.create_post(
-        db,
-        author=current_user,
-        title=payload.title,
-        content=payload.content,
-        topic=payload.topic,
-        image_files=uploads,
-        existing_image_ids=image_ids,
-    )
+    # 先尝试简化版本：检查是否有直接的文件上传
+    content_type = request.headers.get("content-type", "")
+
+    if content_type.startswith("multipart/form-data"):
+        # 如果是 multipart，尝试直接解析表单和文件
+        form = await request.form()
+
+        # 提取基本字段
+        title = form.get("title")
+        content = form.get("content")
+        topic = form.get("topic")
+        image_ids_raw = form.get("imageIds") or form.get("image_ids")
+
+        if not title or not content or not topic:
+            raise HTTPException(status_code=422, detail="Missing required fields: title, content, topic")
+
+        # 解析现有图片ID
+        existing_image_ids = None
+        if image_ids_raw:
+            existing_image_ids = _normalize_image_ids(image_ids_raw)
+
+        # 直接收集文件
+        uploads = []
+        for key, value in form.multi_items():
+            print(f"[DEBUG] Field '{key}': {type(value)} = {value}")
+            if hasattr(value, 'filename') and hasattr(value, 'read'):
+                if value.filename:  # 确保有文件名
+                    uploads.append(value)
+                    print(f"[DEBUG] Added file: {value.filename}")
+
+        print(f"[DEBUG] Direct form parsing - files found: {len(uploads)}")
+        for upload in uploads:
+            print(f"[DEBUG] File: {upload.filename}, size: {upload.size if hasattr(upload, 'size') else 'unknown'}")
+
+        post = await forum_service.create_post(
+            db,
+            author=current_user,
+            title=title,
+            content=content,
+            topic=topic,
+            image_files=uploads,
+            existing_image_ids=existing_image_ids,
+        )
+    else:
+        # JSON 请求的处理
+        payload, uploads, image_ids = await _parse_create_request(request)
+        post = await forum_service.create_post(
+            db,
+            author=current_user,
+            title=payload.title,
+            content=payload.content,
+            topic=payload.topic,
+            image_files=uploads,
+            existing_image_ids=image_ids,
+        )
+
     post = await forum_service.get_post(db, post.id)
-    detail = _serialize_detail(post)
+    detail = _serialize_detail(post, current_user=current_user)
     return {"code": 0, "message": "Created", "data": detail}
 
 
@@ -381,7 +458,7 @@ async def update_post(
         image_files=uploads,
         existing_image_ids=image_ids,
     )
-    detail = _serialize_detail(updated)
+    detail = _serialize_detail(updated, current_user=current_user)
     return {"code": 0, "message": "OK", "data": detail}
 
 
@@ -421,7 +498,7 @@ async def award_points(
 ):
     post = await forum_service.get_post(db, post_id)
     updated = await forum_service.award_points(db, post, payload.points, current_user)
-    summary = _serialize_summary(updated)
+    summary = _serialize_summary(updated, current_user)
     return {"code": 0, "message": "OK", "data": summary}
 
 

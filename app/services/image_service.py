@@ -156,11 +156,11 @@ class ImageService:
             raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Unsupported image format")
         return content_type, ext
 
-    def _get_image_info(self, data: bytes) -> tuple[int | None, int | None]:
-        """获取图片尺寸信息"""
+    def _get_image_info_sync(self, data: bytes) -> tuple[int | None, int | None]:
+        """获取图片尺寸信息（同步版本）"""
         if not PIL_AVAILABLE:
             return None, None
-        
+
         try:
             with io.BytesIO(data) as buffer:
                 with PILImage.open(buffer) as img:
@@ -168,21 +168,27 @@ class ImageService:
         except Exception:
             return None, None
 
-    def _generate_thumbnail(self, data: bytes, max_size: tuple[int, int] = (300, 300)) -> bytes | None:
-        """生成缩略图，返回缩略图数据"""
+    async def _get_image_info(self, data: bytes) -> tuple[int | None, int | None]:
+        """获取图片尺寸信息（异步版本）"""
+        import asyncio
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self._get_image_info_sync, data)
+
+    def _generate_thumbnail_sync(self, data: bytes, max_size: tuple[int, int] = (300, 300)) -> bytes | None:
+        """生成缩略图，返回缩略图数据（同步版本）"""
         if not PIL_AVAILABLE:
             return None
-        
+
         try:
             with io.BytesIO(data) as buffer:
                 with PILImage.open(buffer) as img:
                     # 转换为RGB模式（处理RGBA等模式）
                     if img.mode != 'RGB':
                         img = img.convert('RGB')
-                    
+
                     # 生成缩略图
                     img.thumbnail(max_size, PILImage.Resampling.LANCZOS)
-                    
+
                     # 保存为JPEG格式
                     output_buffer = io.BytesIO()
                     img.save(output_buffer, format='JPEG', quality=85, optimize=True)
@@ -190,28 +196,39 @@ class ImageService:
         except Exception:
             return None
 
-    def _store_file(self, *, data: bytes, ext: str) -> tuple[str, str, str]:
+    async def _generate_thumbnail(self, data: bytes, max_size: tuple[int, int] = (300, 300)) -> bytes | None:
+        """生成缩略图，返回缩略图数据（异步版本）"""
+        import asyncio
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, self._generate_thumbnail_sync, data, max_size)
+
+    async def _store_file(self, *, data: bytes, ext: str) -> tuple[str, str, str]:
+        import aiofiles
+        from app.core.config import get_settings
+
         filename = f"{uuid4().hex}.{ext}"
         storage_path = self.upload_dir / filename
-        
+
         # 保存原图
-        with storage_path.open("wb") as f:
-            f.write(data)
-        
+        async with aiofiles.open(storage_path, "wb") as f:
+            await f.write(data)
+
         relative_path = str(UPLOAD_SUBDIR / filename)
-        url = f"/static/{relative_path.replace(chr(92), '/')}"
-        
+        settings = get_settings()
+        root_path = settings.root_path.rstrip("/") if settings.root_path else ""
+        url = f"{root_path}/static/{relative_path.replace(chr(92), '/')}"
+
         # 生成缩略图
         thumbnail_url = url  # 默认使用原图URL
-        thumbnail_data = self._generate_thumbnail(data)
+        thumbnail_data = await self._generate_thumbnail(data)
         if thumbnail_data:
             thumb_filename = f"{uuid4().hex}_thumb.jpg"
             thumb_path = self.upload_dir / thumb_filename
-            with thumb_path.open("wb") as f:
-                f.write(thumbnail_data)
+            async with aiofiles.open(thumb_path, "wb") as f:
+                await f.write(thumbnail_data)
             thumb_relative = str(UPLOAD_SUBDIR / thumb_filename)
-            thumbnail_url = f"/static/{thumb_relative.replace(chr(92), '/')}"
-        
+            thumbnail_url = f"{root_path}/static/{thumb_relative.replace(chr(92), '/')}"
+
         return str(storage_path), url, thumbnail_url
 
     # -------------------------------------------------------------
@@ -340,10 +357,10 @@ class ImageService:
     ) -> Image:
         data = await self._read_file(upload)
         content_type, ext = self._determine_extension(upload, data)
-        storage_path, url, thumbnail_url = self._store_file(data=data, ext=ext)
+        storage_path, url, thumbnail_url = await self._store_file(data=data, ext=ext)
         
         # 获取图片尺寸信息
-        width, height = self._get_image_info(data)
+        width, height = await self._get_image_info(data)
 
         resolved_category = await self._resolve_category(db, category_id)
         tags = await self._resolve_tags(db, tag_names, commit=False)
