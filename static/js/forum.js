@@ -303,15 +303,20 @@ class ForumPage {
         const topicLabel = this.translateTopic(post.topic);
         const isPinned = post.isPinned;
         const images = (post.images || []).slice(0, 6);
-        const imageSection = images.length
-            ? `<div class="flex flex-wrap gap-2 mb-4">${images
+
+        // 过滤并生成图片HTML
+        const validImages = images.filter(img => img && img.url);
+        const imageSection = validImages.length
+            ? `<div class="flex flex-wrap gap-2 mb-4">${validImages
                   .map((img) => this.renderPostImage(img))
+                  .filter(html => html) // 过滤掉空的HTML
                   .join('')}</div>`
             : '';
+
         const pinTag = isPinned
             ? '<span class="inline-flex items-center gap-1 text-xs text-primary font-semibold bg-primary/10 px-2.5 py-1 rounded-full mr-2"><i class="fa fa-thumb-tack"></i> 置顶</span>'
             : '';
-        
+
         const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
         const safeTitle = Utils.escapeHtml(post.title);
@@ -370,12 +375,24 @@ class ForumPage {
     }
 
     renderPostImage(image) {
-        const url = image.thumbnailUrl || image.url;
-        const safeUrl = Utils.escapeHtml(url);
-        const safeFullUrl = Utils.escapeHtml(image.url);
+        // 检查图片状态，只显示已审核通过的图片
+        if (image.status && image.status !== 'approved') {
+            return ''; // 不显示未审核的图片
+        }
+
+        const thumbnailUrl = image.thumbnailUrl || image.url;
+        const fullUrl = image.url;
+        const safeUrl = Utils.escapeHtml(
+            thumbnailUrl?.startsWith('http') ? thumbnailUrl : CONFIG.API_BASE_URL + thumbnailUrl
+        );
+        const safeFullUrl = Utils.escapeHtml(
+            fullUrl?.startsWith('http') ? fullUrl : CONFIG.API_BASE_URL + fullUrl
+        );
         return `
             <a href="${safeFullUrl}" target="_blank" rel="noopener" class="relative group block w-48 h-36 overflow-hidden rounded-lg">
-                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105">
+                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105"
+                     onerror="this.style.display='none';"
+                     onload="this.style.display='block';">
             </a>
         `;
     }
