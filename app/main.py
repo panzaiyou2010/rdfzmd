@@ -41,6 +41,8 @@ FRONTEND_PAGES = {
     "forum",
     "gallery",
     "forum_post",
+    "privacy",
+    "terms",
     "404",
 }
 
