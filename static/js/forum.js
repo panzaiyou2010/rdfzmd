@@ -303,15 +303,20 @@ class ForumPage {
         const topicLabel = this.translateTopic(post.topic);
         const isPinned = post.isPinned;
         const images = (post.images || []).slice(0, 6);
-        const imageSection = images.length
-            ? `<div class="flex flex-wrap gap-2 mb-4">${images
-                  .map((img) => this.renderPostImage(img))
+
+        // 过滤并生成图片HTML
+        const validImages = images.filter(img => img && img.url);
+        const imageSection = validImages.length
+            ? `<div class="flex flex-wrap gap-2 mb-4">${validImages
+                  .map((img) => this.renderPostImage(img, post))
+                  .filter(html => html) // 过滤掉空的HTML
                   .join('')}</div>`
             : '';
+
         const pinTag = isPinned
             ? '<span class="inline-flex items-center gap-1 text-xs text-primary font-semibold bg-primary/10 px-2.5 py-1 rounded-full mr-2"><i class="fa fa-thumb-tack"></i> 置顶</span>'
             : '';
-        
+
         const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
         const safeTitle = Utils.escapeHtml(post.title);
@@ -369,14 +374,72 @@ class ForumPage {
         `;
     }
 
-    renderPostImage(image) {
-        const url = image.thumbnailUrl || image.url;
-        const safeUrl = Utils.escapeHtml(url);
-        const safeFullUrl = Utils.escapeHtml(image.url);
+    renderPostImage(image, post = null) {
+        // 权限检查：管理员、帖子作者可以看到所有状态的图片，其他用户只能看到已审核的图片
+        const currentUser = this.currentUser;
+        const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin');
+        const isPostAuthor = post && currentUser && currentUser.id === post.author?.id;
+        
+        // 如果图片未审核，检查权限
+        if (image.status && image.status !== 'approved') {
+            if (!isAdmin && !isPostAuthor) {
+                return ''; // 不显示未审核的图片
+            }
+        }
+
+        const thumbnailUrl = image.thumbnailUrl || image.url;
+        const fullUrl = image.url;
+        const safeUrl = Utils.escapeHtml(
+            thumbnailUrl?.startsWith('http') ? thumbnailUrl : CONFIG.API_BASE_URL + thumbnailUrl
+        );
+        const safeFullUrl = Utils.escapeHtml(
+            fullUrl?.startsWith('http') ? fullUrl : CONFIG.API_BASE_URL + fullUrl
+        );
+        
+        // 获取状态标签
+        const statusBadge = this.getImageStatusBadge(image.status, isAdmin, isPostAuthor);
+        
         return `
             <a href="${safeFullUrl}" target="_blank" rel="noopener" class="relative group block w-48 h-36 overflow-hidden rounded-lg">
-                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105">
+                <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105"
+                     onerror="this.style.display='none';"
+                     onload="this.style.display='block';">
+                ${statusBadge}
             </a>
+        `;
+    }
+
+    getImageStatusBadge(status, isAdmin, isPostAuthor) {
+        // 只有管理员或帖子作者看到未审核的图片时才显示状态标签
+        if (!status || status === 'approved') {
+            return '';
+        }
+        
+        if (!isAdmin && !isPostAuthor) {
+            return '';
+        }
+        
+        let badgeText = '';
+        let badgeClass = '';
+        
+        switch (status) {
+            case 'pending':
+                badgeText = '审核中';
+                badgeClass = 'bg-yellow-500';
+                break;
+            case 'rejected':
+                badgeText = '未通过';
+                badgeClass = 'bg-red-500';
+                break;
+            default:
+                badgeText = status;
+                badgeClass = 'bg-gray-500';
+        }
+        
+        return `
+            <div class="absolute top-2 right-2 ${badgeClass} text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg">
+                <i class="fa fa-clock-o mr-1"></i>${badgeText}
+            </div>
         `;
     }
 
