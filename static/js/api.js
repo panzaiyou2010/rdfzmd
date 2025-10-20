@@ -378,6 +378,12 @@ class ApiService {
         });
     }
 
+    async deleteEvent(eventId) {
+        return this.delete(CONFIG.ENDPOINTS.EVENT_DETAIL, {
+            urlParams: { id: eventId }
+        });
+    }
+
     async joinEvent(eventId) {
         return this.post(CONFIG.ENDPOINTS.EVENT_JOIN, null, {
             urlParams: { id: eventId }

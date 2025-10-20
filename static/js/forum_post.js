@@ -125,6 +125,12 @@ class ForumPostPage {
         const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
         
+        // 判断当前用户是否可以删除帖子（作者或超级管理员）
+        const currentUser = this.currentUser;
+        const isPostAuthor = currentUser && post.author && currentUser.id === post.author.id;
+        const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin');
+        const canDelete = isPostAuthor || isAdmin;
+        
         this.container.innerHTML = `
             <article class="space-y-6" data-post-id="${post.id}">
                 <header class="space-y-4">
@@ -145,6 +151,12 @@ class ForumPostPage {
                             <span class="${topicBadgeClass}">${topicLabel}</span>
                             ${post.isPinned ? '<span class="inline-flex items-center gap-1 text-xs text-primary font-semibold bg-primary/10 px-2.5 py-1 rounded-full"><i class="fa fa-thumb-tack"></i> 置顶</span>' : ''}
                             ${post.isLocked ? '<span class="inline-flex items-center gap-1 text-xs text-red-500 font-semibold bg-red-100 px-2.5 py-1 rounded-full"><i class="fa fa-lock"></i> 已锁定</span>' : ''}
+                            ${canDelete ? `
+                                <button class="delete-post-button text-red-500 hover:text-red-700 hover:bg-red-50 px-3 py-1 rounded-lg transition flex items-center gap-1" data-action="delete">
+                                    <i class="fa fa-trash-o"></i>
+                                    <span class="text-sm">删除</span>
+                                </button>
+                            ` : ''}
                         </div>
                     </div>
                 </header>
@@ -184,6 +196,7 @@ class ForumPostPage {
 
         this.likeButton = this.container.querySelector('[data-action="like"]');
         this.awardButton = this.container.querySelector('[data-action="award"]');
+        this.deleteButton = this.container.querySelector('[data-action="delete"]');
         this.statsRefs = {
             views: this.container.querySelector('[data-stat="views"] .stat-value'),
             likes: this.container.querySelector('[data-action="like"] .stat-value'),
@@ -193,6 +206,7 @@ class ForumPostPage {
 
         this.likeButton?.addEventListener('click', () => this.handleLike());
         this.awardButton?.addEventListener('click', () => this.handleAward());
+        this.deleteButton?.addEventListener('click', () => this.handleDeletePost());
 
         if (post.liked) {
             this.likeButton?.classList.add('liked');
@@ -456,6 +470,35 @@ class ForumPostPage {
                 this.awardButton.disabled = false;
                 this.awardButton.innerHTML = originalHtml;
             }
+        }
+    }
+
+    async handleDeletePost() {
+        if (!this.currentUser) {
+            Utils.showMessage('请先登录', 'warning');
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const confirmed = confirm('确定要删除这篇帖子吗？此操作不可撤销！');
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            const response = await apiService.deleteForumPost(this.postId);
+            if (response.code === 0) {
+                Utils.showMessage('删除成功！', 'success');
+                // 延迟跳转，让用户看到成功消息
+                setTimeout(() => {
+                    window.location.href = 'forum.html';
+                }, 1000);
+            } else {
+                throw new Error(response.message || '删除失败');
+            }
+        } catch (error) {
+            console.error('Delete post error:', error);
+            Utils.handleError(error, '删除帖子');
         }
     }
 

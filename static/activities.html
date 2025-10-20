@@ -1595,6 +1595,11 @@
                 const isJoined = this.userActivities.has(String(activity.id));
                 const isOwner = this.currentUserId && String(activity.ownerId) === String(this.currentUserId);
                 const canJoin = status === 'upcoming' || status === 'ongoing';
+                
+                // 检查是否是超级管理员
+                const currentUser = await this.resolveCurrentUser();
+                const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin');
+                const canDelete = isOwner || isAdmin;
 
                 const actionHtml = (() => {
                     if (isOwner) {
@@ -1713,6 +1718,11 @@
                             <button id="closeModal" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
                                 关闭
                             </button>
+                            ${canDelete ? `
+                                <button id="deleteActivity" data-activity-id="${activity.id}" class="px-4 py-2 bg-red-500 text-white rounded-md text-sm font-medium hover:bg-red-600">
+                                    <i class="fa fa-trash-o mr-1"></i>删除活动
+                                </button>
+                            ` : ''}
                             ${actionHtml}
                         </div>
                     </div>
@@ -1725,6 +1735,11 @@
                 const joinBtn = modalContent.querySelector('#joinActivity');
                 if (joinBtn) {
                     joinBtn.addEventListener('click', () => this.joinActivity(activityId));
+                }
+
+                const deleteBtn = modalContent.querySelector('#deleteActivity');
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', () => this.deleteActivity(activityId));
                 }
 
                 this.bindRewardManagementEvents(modalContent, activity);
@@ -1767,6 +1782,31 @@
                     const message = error?.data?.message || error?.message || '报名失败，请稍后再试';
                     const type = /owner/i.test(message) ? 'info' : 'error';
                     Utils.showMessage(message, type);
+                }
+            }
+
+            async deleteActivity(activityId) {
+                const confirmed = confirm('确定要删除这个活动吗？此操作不可撤销！');
+                if (!confirmed) {
+                    return;
+                }
+
+                try {
+                    const response = await apiService.deleteEvent(activityId);
+                    
+                    if (response.code === 0) {
+                        this.eventCache.delete(String(activityId));
+                        Utils.showMessage('活动删除成功！', 'success');
+                        this.closeModal();
+                        // 重新加载活动列表
+                        await this.loadActivities();
+                    } else {
+                        throw new Error(response.message || '删除失败');
+                    }
+                } catch (error) {
+                    console.error('Failed to delete activity:', error);
+                    const message = error?.data?.message || error?.message || '删除失败，请稍后再试';
+                    Utils.showMessage(message, 'error');
                 }
             }
 
