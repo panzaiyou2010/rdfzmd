@@ -120,7 +120,7 @@ class ForumPostPage {
 
         this.breadcrumbTitle.textContent = post.title || '帖子详情';
 
-        const images = (post.images || []).filter(img => img && img.url).map((image) => this.renderPostImage(image)).filter(html => html).join('');
+        const images = (post.images || []).filter(img => img && img.url).map((image) => this.renderPostImage(image, post)).filter(html => html).join('');
 
         const safeAvatar = Utils.escapeHtml(Utils.getUserAvatar(author));
         const safeNickname = Utils.escapeHtml(author.nickname || author.username || '匿名用户');
@@ -199,10 +199,17 @@ class ForumPostPage {
         }
     }
 
-    renderPostImage(image) {
-        // 检查图片状态，只显示已审核通过的图片
+    renderPostImage(image, post = null) {
+        // 权限检查：管理员、帖子作者可以看到所有状态的图片，其他用户只能看到已审核的图片
+        const currentUser = this.currentUser;
+        const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin');
+        const isPostAuthor = post && currentUser && currentUser.id === post.author?.id;
+        
+        // 如果图片未审核，检查权限
         if (image.status && image.status !== 'approved') {
-            return ''; // 不显示未审核的图片
+            if (!isAdmin && !isPostAuthor) {
+                return ''; // 不显示未审核的图片
+            }
         }
 
         const thumbnailUrl = image.thumbnailUrl || image.url;
@@ -213,12 +220,51 @@ class ForumPostPage {
         const safeFullUrl = Utils.escapeHtml(
             fullUrl?.startsWith('http') ? fullUrl : CONFIG.API_BASE_URL + fullUrl
         );
+        
+        // 获取状态标签
+        const statusBadge = this.getImageStatusBadge(image.status, isAdmin, isPostAuthor);
+        
         return `
-            <a href="${safeFullUrl}" target="_blank" rel="noopener" class="block group overflow-hidden rounded-xl border border-gray-200">
+            <a href="${safeFullUrl}" target="_blank" rel="noopener" class="block group overflow-hidden rounded-xl border border-gray-200 relative">
                 <img src="${safeUrl}" alt="帖子图片" class="object-cover w-full h-64 transition-transform duration-300 group-hover:scale-105"
                      onerror="this.style.display='none'; this.parentElement.style.display='none';"
                      onload="this.style.display='block';">
+                ${statusBadge}
             </a>
+        `;
+    }
+
+    getImageStatusBadge(status, isAdmin, isPostAuthor) {
+        // 只有管理员或帖子作者看到未审核的图片时才显示状态标签
+        if (!status || status === 'approved') {
+            return '';
+        }
+        
+        if (!isAdmin && !isPostAuthor) {
+            return '';
+        }
+        
+        let badgeText = '';
+        let badgeClass = '';
+        
+        switch (status) {
+            case 'pending':
+                badgeText = '审核中';
+                badgeClass = 'bg-yellow-500';
+                break;
+            case 'rejected':
+                badgeText = '未通过';
+                badgeClass = 'bg-red-500';
+                break;
+            default:
+                badgeText = status;
+                badgeClass = 'bg-gray-500';
+        }
+        
+        return `
+            <div class="absolute top-2 right-2 ${badgeClass} text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg z-10">
+                <i class="fa fa-clock-o mr-1"></i>${badgeText}
+            </div>
         `;
     }
 

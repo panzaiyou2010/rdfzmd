@@ -74,12 +74,13 @@ def _serialize_post_images(post: ForumPost, current_user: Optional[User] = None)
         if not image:
             continue
 
-        # 权限检查：管理员和图片作者可以看到所有状态的图片，普通用户只能看到已审核的图片
+        # 权限检查：管理员、帖子作者、图片作者可以看到所有状态的图片，其他用户只能看到已审核的图片
         image_status = getattr(image, "status", None)
         is_admin = current_user and current_user.role in {"admin", "super_admin"}
+        is_post_author = current_user and current_user.id == post.author_id
         is_image_owner = current_user and current_user.id == image.uploader_id
 
-        if not is_admin and not is_image_owner and image_status and str(image_status) != "approved":
+        if not is_admin and not is_post_author and not is_image_owner and image_status and str(image_status) != "approved":
             continue
 
         # 保证 status 字段为字符串，前端只认 'approved' 等字符串
