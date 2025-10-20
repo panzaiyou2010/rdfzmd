@@ -1214,7 +1214,7 @@
                     this.currentUser = null;
                     this.currentUserId = null;
                     this.updateCreateActivityAccess();
-                    return;
+                    return null;
                 }
 
                 try {
@@ -1223,7 +1223,7 @@
                         this.currentUser = response.data;
                         this.currentUserId = response.data.id;
                         this.updateCreateActivityAccess();
-                        return;
+                        return response.data;
                     }
                 } catch (error) {
                     console.warn('Failed to resolve current user:', error);
@@ -1232,6 +1232,7 @@
                 this.currentUser = null;
                 this.currentUserId = null;
                 this.updateCreateActivityAccess();
+                return null;
             }
 
             async loadActivities() {
@@ -1600,6 +1601,17 @@
                 const currentUser = await this.resolveCurrentUser();
                 const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin');
                 const canDelete = isOwner || isAdmin;
+
+                // 调试日志
+                console.log('活动删除权限检查:', {
+                    activityId: activity.id,
+                    ownerId: activity.ownerId,
+                    currentUserId: this.currentUserId,
+                    currentUserRole: currentUser?.role,
+                    isOwner,
+                    isAdmin,
+                    canDelete
+                });
 
                 const actionHtml = (() => {
                     if (isOwner) {
