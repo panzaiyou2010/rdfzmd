@@ -131,6 +131,17 @@ class ForumPostPage {
         const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin');
         const canDelete = isPostAuthor || isAdmin;
         
+        // 调试日志
+        console.log('帖子删除权限检查:', {
+            postId: post.id,
+            authorId: post.author?.id,
+            currentUserId: currentUser?.id,
+            currentUserRole: currentUser?.role,
+            isPostAuthor,
+            isAdmin,
+            canDelete
+        });
+        
         this.container.innerHTML = `
             <article class="space-y-6" data-post-id="${post.id}">
                 <header class="space-y-4">
